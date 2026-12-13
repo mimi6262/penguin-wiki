@@ -92,6 +92,37 @@ function nextWeekPoint(day, time, now = new Date()) {
 export const weeklyNextStart = (ev, now = new Date()) => nextWeekPoint(ev.weekStartDay, ev.weekStart, now);
 export const weeklyNextEnd = (ev, now = new Date()) => nextWeekPoint(ev.weekEndDay, ev.weekEnd, now);
 
+// ---------- 매달 반복 ----------
+// ev.monthStartDay / monthEndDay: 1~31, ev.monthStart / monthEnd: 'HH:MM' (KST)
+// 그달에 없는 날(예: 31일)은 그달 마지막 날로 맞춥니다. 종료 날이 시작 날보다 앞이면 다음 달로 넘어가는 창입니다.
+const hasMonthly = (ev) => Number(ev.monthStartDay) >= 1 && Number(ev.monthEndDay) >= 1 && !!ev.monthStart && !!ev.monthEnd;
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(); // m: 1~12
+// y년 m월(1~12, 범위 밖이면 연도 넘김) day일 time의 Date
+function monthPoint(y, m, day, time) {
+  const yy = y + Math.floor((m - 1) / 12), mm = ((m - 1) % 12 + 12) % 12 + 1;
+  const d = Math.min(Number(day), daysIn(yy, mm));
+  return parseKST(`${yy}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}T${time}`);
+}
+// 지금과 가까운 회차들 [{ start, end }] (지난달 · 이번 달 · 다음 달 시작)
+function monthlyOccurrences(ev, now = new Date()) {
+  const [y, m] = kstParts(now).date.split('-').map(Number);
+  const wrap = Number(ev.monthEndDay) * 1440 + toMin(ev.monthEnd) <= Number(ev.monthStartDay) * 1440 + toMin(ev.monthStart);
+  return [-1, 0, 1].map((off) => ({
+    start: monthPoint(y, m + off, ev.monthStartDay, ev.monthStart),
+    end: monthPoint(y, m + off + (wrap ? 1 : 0), ev.monthEndDay, ev.monthEnd),
+  }));
+}
+// 지금 열려 있는 회차 { start, end } 또는 null (종료 시각은 포함하지 않음)
+export function monthlyWindow(ev, now = new Date()) {
+  if (!hasMonthly(ev)) return null;
+  return monthlyOccurrences(ev, now).find((o) => now >= o.start && now < o.end) || null;
+}
+export const inMonthlyWindow = (ev, now = new Date()) => !!monthlyWindow(ev, now);
+export function monthlyNextStart(ev, now = new Date()) {
+  if (!hasMonthly(ev)) return null;
+  return monthlyOccurrences(ev, now).map((o) => o.start).find((s) => s > now) || null;
+}
+
 // ---------- 상시: 하루 여러 번 ----------
 // ev.dailyTimes: ['07:30', '10:30', …] (KST), ev.dailyDuration: 1회 진행 시간(분). dailyTimes가 있으면 dailyStart/dailyEnd 대신 씁니다
 export const hasDailyTimes = (ev) => Array.isArray(ev.dailyTimes) && ev.dailyTimes.length > 0 && Number(ev.dailyDuration) > 0;
@@ -124,10 +155,12 @@ export function dailyTimesNext(ev, now = new Date()) {
 }
 
 // ---------- 이벤트 상태 ----------
-// ev: { kind: 'period'|'always'|'weekly', startAt, endAt, dailyStart, dailyEnd, dailyTimes, dailyDuration, weekStartDay, weekStart, weekEndDay, weekEnd, popup, popupStart, popupEnd }
+// ev: { kind: 'period'|'always'|'weekly'|'monthly', startAt, endAt, dailyStart, dailyEnd, dailyTimes, dailyDuration, weekStartDay, weekStart, weekEndDay, weekEnd, monthStartDay, monthStart, monthEndDay, monthEnd, popup, popupStart, popupEnd }
+// 관리 화면의 「상시 반복」은 매일(always) · 매주(weekly) · 매달(monthly)을 한데 묶은 것입니다.
 export function eventStatus(ev, now = new Date()) {
   if (ev.kind === 'always') return 'always';
   if (ev.kind === 'weekly') return inWeeklyWindow(ev, now) ? 'active' : 'upcoming';
+  if (ev.kind === 'monthly') return inMonthlyWindow(ev, now) ? 'active' : 'upcoming';
   const s = parseKST(ev.startAt), e = parseKST(ev.endAt);
   if (s && now < s) return 'upcoming';
   if (e && now > e) return 'ended';
@@ -147,7 +180,7 @@ export function popupActive(ev, now = new Date()) {
   return true;
 }
 
-// 지금 진행 중인 회차의 시작·종료 (기간 / 매주 반복). 진행 중이 아니거나 상시면 null
+// 지금 진행 중인 회차의 시작·종료 (기간 / 매주 · 매달 반복). 진행 중이 아니거나 매일 반복이면 null
 export function eventOccurrence(ev, now = new Date()) {
   if (eventStatus(ev, now) !== 'active') return null;
   if (ev.kind === 'weekly') {
@@ -155,6 +188,7 @@ export function eventOccurrence(ev, now = new Date()) {
     const minute = now.getTime() - (now.getTime() % 60000);
     return { start: new Date(next === minute ? next : next - WEEK_MIN * 60000), end: weeklyNextEnd(ev, now) };
   }
+  if (ev.kind === 'monthly') return monthlyWindow(ev, now);
   return { start: parseKST(ev.startAt), end: parseKST(ev.endAt) };
 }
 
@@ -179,7 +213,7 @@ export function popupEndsAt(ev, now = new Date()) {
     if (hasDailyTimes(ev)) return dailyTimesWindow(ev, now)?.end || null;
     return ev.dailyEnd ? windowEnd(ev.dailyStart, ev.dailyEnd, now) : null;
   }
-  const end = ev.kind === 'weekly' ? weeklyNextEnd(ev, now) : parseKST(ev.endAt);
+  const end = ev.kind === 'weekly' ? weeklyNextEnd(ev, now) : ev.kind === 'monthly' ? monthlyWindow(ev, now)?.end || null : parseKST(ev.endAt);
   if (ev.popupStart && ev.popupEnd) {
     const w = windowEnd(ev.popupStart, ev.popupEnd, now);
     return end && end < w ? end : w;
@@ -191,6 +225,12 @@ export function popupEndsAt(ev, now = new Date()) {
 export function eventRemainingText(ev, now = new Date()) {
   const st = eventStatus(ev, now);
   if (ev.kind === 'weekly') return st === 'active' ? `종료까지 ${fmtRemaining(weeklyNextEnd(ev, now) - now)}` : `시작까지 ${fmtRemaining(weeklyNextStart(ev, now) - now)}`;
+  if (ev.kind === 'monthly') {
+    const w = monthlyWindow(ev, now);
+    if (w) return `종료까지 ${fmtRemaining(w.end - now)}`;
+    const next = monthlyNextStart(ev, now);
+    return next ? `시작까지 ${fmtRemaining(next - now)}` : '매달';
+  }
   if (st === 'upcoming') { const s = parseKST(ev.startAt); return s ? `시작까지 ${fmtRemaining(s - now)}` : ''; }
   if (st === 'active') { const e = parseKST(ev.endAt); return e ? `종료까지 ${fmtRemaining(e - now)}` : '기간 미정'; }
   if (st === 'always') {
@@ -212,6 +252,7 @@ export function eventPeriodText(ev) {
     return ev.dailyStart && ev.dailyEnd ? `매일 ${ev.dailyStart} ~ ${ev.dailyEnd}` : '매일';
   }
   if (ev.kind === 'weekly') return hasWeekly(ev) ? `매주 ${WEEKDAYS[ev.weekStartDay]} ${ev.weekStart} ~ ${WEEKDAYS[ev.weekEndDay]} ${ev.weekEnd}` : '매주';
+  if (ev.kind === 'monthly') return hasMonthly(ev) ? `매달 ${ev.monthStartDay}일 ${ev.monthStart} ~ ${ev.monthEndDay}일 ${ev.monthEnd}` : '매달';
   const s = ev.startAt ? fmtKST(ev.startAt) : '', e = ev.endAt ? fmtKST(ev.endAt) : '';
   return s || e ? `${s} ~ ${e}` : '';
 }
