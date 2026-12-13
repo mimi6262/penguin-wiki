@@ -56,7 +56,8 @@ export async function initPopups() {
     el.setAttribute('role', 'status');
     const endsAt = popupEndsAt(ev);
     const link = safeUrl(ev.link ? (ev.link.startsWith('http') ? ev.link : `${ROOT}${ev.link}`) : '') || `${ROOT}events.html`;
-    const endText = endsAt ? `${ev.kind === 'weekly' ? `${WEEKDAYS[ev.weekEndDay]} ` : ''}${fmtKST(endsAt).slice(11)} 종료` : '';
+    const endDay = ev.kind === 'weekly' ? `${WEEKDAYS[ev.weekEndDay]} ` : ev.kind === 'monthly' ? `${Number(fmtKST(endsAt).slice(8, 10))}일 ` : '';
+    const endText = endsAt ? `${endDay}${fmtKST(endsAt).slice(11)} 종료` : '';
     const sub = phase === 'start' ? `시작했어요${endText ? ` · ${endText}` : ''}`
       : phase === 'end' ? `곧 끝나요${endText ? ` · ${endText}` : ''}`
       : endText || '진행 중';

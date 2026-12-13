@@ -21,6 +21,9 @@ const parseTimes = (s) => [...new Set((s || '').split(/[\s,·/]+/).map((t) => {
   const m = t.match(/^(\d{1,2}):(\d{2})$/); if (!m || +m[1] > 23 || +m[2] > 59) return null;
   return `${m[1].padStart(2, '0')}:${m[2]}`;
 }).filter(Boolean))].sort();
+const MDAY = (id, label) =>
+  `<div class="field"><label for="${id}">${label}</label><select class="input" id="${id}">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('')}</select></div>`;
+const REPEAT = ['always', 'weekly', 'monthly']; // 「상시 반복」 안의 매일 · 매주 · 매달
 const DAY = (id, label) =>
   `<div class="field"><label for="${id}">${label}</label><select class="input" id="${id}">${T.WEEKDAYS.map((d, i) => `<option value="${i}">${d}요일</option>`).join('')}</select></div>`;
 
@@ -36,7 +39,7 @@ export async function renderEvents(ctx) {
   const BADGE = { active: 'fill', always: 'green', upcoming: 'blue', ended: 'gray' };
   // 기간은 두 줄(시작 / ~종료)로 보여 칸을 좁게 유지
   const periodCell = (ev) => {
-    if (ev.kind === 'always' || ev.kind === 'weekly') return esc(T.eventPeriodText(ev));
+    if (REPEAT.includes(ev.kind)) return esc(T.eventPeriodText(ev));
     const s = ev.startAt ? T.fmtKST(ev.startAt) : '', e = ev.endAt ? T.fmtKST(ev.endAt) : '';
     if (!s && !e) return '';
     return `${esc(s)}<br>~ ${esc(e)}`;
@@ -67,8 +70,12 @@ export async function renderEvents(ctx) {
         <div class="field"><span style="font-size: 13px; color: var(--label)">종류</span>
           <div class="filter-row">
             <button type="button" class="btn sm dark" data-kind="period">기간 이벤트</button>
-            <button type="button" class="btn sm ghost" data-kind="always">상시 (매일 반복)</button>
-            <button type="button" class="btn sm ghost" data-kind="weekly">매주 반복</button>
+            <button type="button" class="btn sm ghost" data-kind="repeat">상시 반복</button>
+          </div>
+          <div class="filter-row" id="ev-repeat" hidden>
+            <button type="button" class="btn sm ghost" data-rep="always">매일</button>
+            <button type="button" class="btn sm ghost" data-rep="weekly">매주</button>
+            <button type="button" class="btn sm ghost" data-rep="monthly">매달</button>
           </div>
         </div>
         <div id="ev-period">
@@ -100,6 +107,19 @@ export async function renderEvents(ctx) {
               ${F('ev-wend', '종료 시각', '', { type: 'time' })}
             </div>
             <span style="font-size: 12px; color: var(--muted)">예: 금 18:00 ~ 월 01:00 → 매주 그 시간에만 「진행 중」, 나머지는 「예정」으로 보입니다.</span>
+          </div>
+        </div>
+        <div id="ev-monthly" hidden>
+          <div class="stack" style="gap: 12px">
+            <div class="form-row">
+              ${MDAY('ev-msday', '매달 시작 날짜')}
+              ${F('ev-mstart', '시작 시각', '', { type: 'time' })}
+            </div>
+            <div class="form-row">
+              ${MDAY('ev-meday', '매달 종료 날짜')}
+              ${F('ev-mend', '종료 시각', '', { type: 'time' })}
+            </div>
+            <span style="font-size: 12px; color: var(--muted)">예: 14일 00:00 ~ 15일 00:00 → 매달 그 사이에만 「진행 중」, 나머지는 「예정」으로 보입니다. 그달에 없는 날(31일 등)은 마지막 날로 맞춥니다.</span>
           </div>
         </div>
         ${F('ev-link', '상세 링크', '', { ph: 'guide.html?p=슬러그 또는 https://…' })}
@@ -143,10 +163,14 @@ export async function renderEvents(ctx) {
     f('ev-popup-edges').hidden = kind === 'always' || pmode !== 'edges';
     f('ev-popup-window').hidden = kind === 'always' || pmode === 'edges';
   };
+  // kind: 'period' | 'always'(매일) | 'weekly'(매주) | 'monthly'(매달) — 뒤의 셋은 「상시 반복」 버튼 하나에 묶어 보여 줍니다
   const setKind = (k) => {
     kind = k;
-    panel.querySelectorAll('[data-kind]').forEach((b) => { b.className = `btn sm ${b.dataset.kind === k ? 'dark' : 'ghost'}`; });
-    f('ev-period').hidden = k !== 'period'; f('ev-always').hidden = k !== 'always'; f('ev-weekly').hidden = k !== 'weekly';
+    const rep = REPEAT.includes(k);
+    panel.querySelectorAll('[data-kind]').forEach((b) => { b.className = `btn sm ${(b.dataset.kind === 'repeat' ? rep : b.dataset.kind === k) ? 'dark' : 'ghost'}`; });
+    panel.querySelectorAll('[data-rep]').forEach((b) => { b.className = `btn sm ${b.dataset.rep === k ? 'dark' : 'ghost'}`; });
+    f('ev-repeat').hidden = !rep;
+    f('ev-period').hidden = k !== 'period'; f('ev-always').hidden = k !== 'always'; f('ev-weekly').hidden = k !== 'weekly'; f('ev-monthly').hidden = k !== 'monthly';
     syncPopup();
   };
   const setPmode = (m) => { pmode = m === 'edges' ? 'edges' : 'during'; syncPopup(); };
@@ -157,6 +181,8 @@ export async function renderEvents(ctx) {
     f('ev-dtimes').value = Array.isArray(ev?.dailyTimes) ? ev.dailyTimes.join(', ') : ''; f('ev-ddur').value = ev?.dailyDuration || '';
     f('ev-wsday').value = ev?.weekStartDay ?? '5'; f('ev-wstart').value = ev?.weekStart || '';
     f('ev-weday').value = ev?.weekEndDay ?? '1'; f('ev-wend').value = ev?.weekEnd || '';
+    f('ev-msday').value = ev?.monthStartDay ?? '1'; f('ev-mstart').value = ev?.monthStart || '';
+    f('ev-meday').value = ev?.monthEndDay ?? '1'; f('ev-mend').value = ev?.monthEnd || '';
     f('ev-link').value = ev?.link || ''; f('ev-note').value = ev?.note || '';
     f('ev-pstart').value = ev?.popupStart || ''; f('ev-pend').value = ev?.popupEnd || '';
     f('ev-psh').value = ev?.popupStartHours ?? ''; f('ev-peh').value = ev?.popupEndHours ?? '';
@@ -166,7 +192,11 @@ export async function renderEvents(ctx) {
     f('ev-form-title').textContent = ev ? '이벤트 편집' : '새 이벤트';
     f('ev-form-sub').textContent = ev?.updatedAt ? `마지막 저장 ${fmtDate(ev.updatedAt, true)}` : '';
   };
-  panel.querySelector('[data-kind]').parentElement.addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) setKind(b.dataset.kind); });
+  panel.querySelector('[data-kind]').parentElement.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kind]'); if (!b) return;
+    if (b.dataset.kind === 'period') setKind('period'); else if (!REPEAT.includes(kind)) setKind('always');
+  });
+  f('ev-repeat').addEventListener('click', (e) => { const b = e.target.closest('[data-rep]'); if (b) setKind(b.dataset.rep); });
   panel.querySelector('[data-pmode]').parentElement.addEventListener('click', (e) => { const b = e.target.closest('[data-pmode]'); if (b) setPmode(b.dataset.pmode); });
   f('ev-new').addEventListener('click', () => { fill(null); f('ev-name').focus(); });
   f('ev-reset').addEventListener('click', () => fill(null));
@@ -182,6 +212,8 @@ export async function renderEvents(ctx) {
       dailyTimes: kind === 'always' ? parseTimes(f('ev-dtimes').value) : [], dailyDuration: kind === 'always' && f('ev-ddur').value ? Number(f('ev-ddur').value) : '',
       weekStartDay: kind === 'weekly' ? Number(f('ev-wsday').value) : '', weekStart: kind === 'weekly' ? f('ev-wstart').value : '',
       weekEndDay: kind === 'weekly' ? Number(f('ev-weday').value) : '', weekEnd: kind === 'weekly' ? f('ev-wend').value : '',
+      monthStartDay: kind === 'monthly' ? Number(f('ev-msday').value) : '', monthStart: kind === 'monthly' ? f('ev-mstart').value : '',
+      monthEndDay: kind === 'monthly' ? Number(f('ev-meday').value) : '', monthEnd: kind === 'monthly' ? f('ev-mend').value : '',
       popupMode: kind !== 'always' ? pmode : 'during',
       popupStart: kind !== 'always' && pmode === 'during' ? f('ev-pstart').value : '', popupEnd: kind !== 'always' && pmode === 'during' ? f('ev-pend').value : '',
       popupStartHours: kind !== 'always' && pmode === 'edges' && f('ev-psh').value ? Number(f('ev-psh').value) : '',
@@ -189,9 +221,11 @@ export async function renderEvents(ctx) {
     };
     if (kind === 'period' && data.startAt && data.endAt && data.endAt < data.startAt) return toast('종료가 시작보다 빠릅니다');
     if (kind === 'always' && data.dailyTimes.length && !(data.dailyDuration > 0)) return toast('1회 진행 시간(분)을 입력해 주세요');
-    if (kind === 'always' && !data.dailyTimes.length && (!data.dailyStart || !data.dailyEnd)) return toast('상시 이벤트는 매일 시작·종료 시각이나 시작 시각들이 필요합니다');
+    if (kind === 'always' && !data.dailyTimes.length && (!data.dailyStart || !data.dailyEnd)) return toast('매일 반복 이벤트는 시작·종료 시각이나 시작 시각들이 필요합니다');
     if (kind === 'weekly' && (!data.weekStart || !data.weekEnd)) return toast('매주 반복 이벤트는 시작·종료 시각이 필요합니다');
     if (kind === 'weekly' && data.weekStartDay === data.weekEndDay && data.weekStart === data.weekEnd) return toast('시작과 종료가 같습니다');
+    if (kind === 'monthly' && (!data.monthStart || !data.monthEnd)) return toast('매달 반복 이벤트는 시작·종료 시각이 필요합니다');
+    if (kind === 'monthly' && data.monthStartDay === data.monthEndDay && data.monthStart === data.monthEnd) return toast('시작과 종료가 같습니다');
     await C.saveEvent(f('ev-id').value || null, data, me.name);
     toast('저장했습니다');
     const st = T.eventStatus(data, new Date());
@@ -451,7 +485,7 @@ export async function renderPopups(ctx) {
           <li>각 이벤트의 "팝업 알림 노출"이 켜져 있고 진행 중일 때만 뜹니다 (이벤트 관리에서 설정)</li>
           <li>유저가 하트를 하나도 안 눌렀으면 진행 중인 이벤트 전부, 하트를 눌렀으면 누른 것만 뜹니다</li>
           <li>닫으면 그날은 다시 뜨지 않습니다. 한 번에 최대 3개까지 표시합니다</li>
-          <li>상시 이벤트는 매일 시작~종료 시각 안에서만 뜨고, 종료까지 남은 시간을 셉니다</li>
+          <li>상시 반복 중 매일 이벤트는 매일 시작~종료 시각 안에서만 뜨고, 종료까지 남은 시간을 셉니다</li>
           <li>팝업 방식이 「시작·종료 알림」인 이벤트는 시작 직후(기본 ${T.POPUP_START_HOURS}시간)와 종료 직전(기본 ${T.POPUP_END_HOURS}시간)에만 뜨고, 닫으면 그 회차 동안 다시 안 뜹니다</li>
         </ul>
         <a class="btn sm secondary" href="#events" style="align-self: flex-start">이벤트 관리로</a>
