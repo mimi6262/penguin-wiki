@@ -19,7 +19,7 @@ export const HOME_TEXT_DEFAULTS = {
 // to 는 가이드 문서 슬러그 또는 아래 사이트 페이지 파일 이름. 비워 두면 이 기본값
 export const WELCOME_DEFAULTS = [
   { label: '접속 준비', to: 'how-to-join' },
-  { label: '마을 첫걸음', to: 'quick-start' },
+  { label: '마을 첫걸음', to: '길라잡이-단계' },
   { label: '함께 지킬 약속', to: 'rules' },
 ];
 export const WELCOME_SITE_PAGES = { 'patch.html': '패치노트', 'events.html': '이벤트', 'commands.html': '명령어', 'prices.html': '시세' };
