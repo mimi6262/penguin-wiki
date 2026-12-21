@@ -6,7 +6,7 @@
     var el = document.getElementById('site-header');
     var html = el && localStorage.getItem('pw_header:' + (window.PW_ROOT || './'));
     if (!html) return;
-    el.className = 'site-header';
+    el.className = 'pw-top';
     el.innerHTML = html;
     el.setAttribute('data-pre', '1');
     var path = location.pathname, q = location.search, key = '', m;

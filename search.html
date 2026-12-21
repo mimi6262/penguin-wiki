@@ -6,7 +6,7 @@
 <title>검색 — 펭귄서버 위키</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/site.css">
-<script>window.PW_ROOT = './';</script>
+<script>window.PW_ROOT = './'; /* 라이트 · 다크: 그리기 전에 정함 (ui.js setTheme) */ (function(){try{var t=localStorage.getItem('pw_theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -68,7 +68,7 @@
     const groups = [
       { title: '컨텐츠 문서', items: pages.map((p) => ({ s: score(p.title, plain(p.markdown)), html: `<a class="sr-item" href="guide.html?p=${encodeURIComponent(p.id)}&hl=${encodeURIComponent(q)}"><span class="sr-title">${mark(p.title)}${p.public === false ? ' <span class="tag gray">비공개</span>' : ''}</span><span class="sr-meta">${esc(secName(p.sectionId))}</span><span class="sr-snip">${snippet(p.markdown)}</span></a>` })) },
       { title: '명령어', items: cmds.map((c) => ({ s: score(`${c.command} ${c.aliases || ''}`, c.desc), html: `<a class="sr-item" href="commands.html"><span class="sr-title"><code class="cmd-chip">${mark(c.command)}</code></span><span class="sr-meta">${esc(c.category || '')}${c.permission ? ` · ${esc(c.permission)}` : ''}</span><span class="sr-snip">${mark(c.desc || '')}</span></a>` })) },
-      { title: '패치노트', items: notes.map((n) => ({ s: score(C.patchTitle(n), n.body), html: `<a class="sr-item" href="patch.html"><span class="sr-title">${mark(C.patchTitle(n))}</span><span class="sr-meta">${esc(n.date || '')}</span><span class="sr-snip">${snippet(n.body)}</span></a>` })) },
+      { title: '패치노트', items: notes.map((n) => ({ s: score(C.patchTitle(n), n.body), html: `<a class="sr-item" href="patch.html?id=${encodeURIComponent(n.id)}"><span class="sr-title">${mark(C.patchTitle(n))}</span><span class="sr-meta">${esc(n.date || '')}</span><span class="sr-snip">${snippet(n.body)}</span></a>` })) },
       { title: '이벤트', items: events.map((ev) => ({ s: score(ev.name, ev.note), html: `<a class="sr-item" href="events.html"><span class="sr-title">${mark(ev.name)}</span><span class="sr-snip">${mark(ev.note || '')}</span></a>` })) },
     ].map((g) => ({ ...g, items: g.items.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 20) })).filter((g) => g.items.length);
 

@@ -9,7 +9,7 @@
 <title>관리 — 펭귄서버 위키</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../assets/css/site.css">
-<script>window.PW_ROOT = '../';</script>
+<script>window.PW_ROOT = '../'; /* 라이트 · 다크: 그리기 전에 정함 (ui.js setTheme) */ (function(){try{var t=localStorage.getItem('pw_theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -27,6 +27,7 @@
     <aside class="card plain admin-nav" aria-label="관리 메뉴">
       <span class="label">관리</span>
       <a href="#docs" data-tab="docs">문서 관리</a>
+      <a href="#menu" data-tab="menu">상단 메뉴</a>
       <a href="#views" data-tab="views">조회수</a>
       <a href="#settings" data-tab="settings">사이트 설정</a>
       <a href="#events" data-tab="events">이벤트 관리</a>
@@ -442,6 +443,12 @@
           </div>
         </div>
 
+        <h2 style="font-size: 20px; margin-top: 8px">상단 메뉴 (서버 가이드 · 컨텐츠 펼침)</h2>
+        <div class="notice-box" style="font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.6">
+          <span>상단 「서버 가이드」(기본: 처음 시작하기 · 펭귄법전 · 명령어 · 편의기능 · 후원)와 「컨텐츠」(기본: 직업 · 마을 · 펫 · 탐험 · RPG · 인챈트 · 즐길거리 · 꾸미기)에 마우스를 올리면 펼쳐지는 항목은 따로 고쳐요. 항목 추가 · 순서 · 이름 · 아이콘 · 연결할 곳을 정합니다.</span>
+          <a class="btn sm secondary" href="#menu" style="flex-shrink: 0">상단 메뉴 설정</a>
+        </div>
+
         <h2 style="font-size: 20px; margin-top: 8px">커뮤니티</h2>
         <div class="form-row">${F('discordUrl', '디스코드 초대 링크 (비우면 버튼 숨김)', s.discordUrl, 'https://discord.gg/…')}${F('discordDesc', '디스코드 안내 문구', s.discordDesc, '비우면: 마을 이웃들과 소식과 이야기를 나눠요.')}</div>
         <div class="form-row">${F('minelistUrl', '마인리스트 추천 링크 (비우면 버튼 숨김)', s.minelistUrl, 'https://minelist.kr/…')}${F('minelistDesc', '마인리스트 안내 문구', s.minelistDesc, '비우면: 오늘도 펭귄마을을 응원해 주세요.')}</div>
@@ -581,6 +588,224 @@
       renderFooter({ company: v('company'), owner: v('owner'), regNo: v('regNo') }); // 하단 사업자 정보도 바로 반영
       s.heroImage = heroChoice; heroLibrary();
       toast('저장했습니다');
+    });
+  }
+
+  // ================= 상단 메뉴 (서버 가이드 · 컨텐츠 펼침) =================
+  // 상단 「컨텐츠」에 펼쳐지는 대분류(settings/menu). 대분류마다 최상위 섹션을 담고, 섹션 하나는 대분류 하나에만 들어갑니다.
+  // 컨텐츠 화면은 고른 대분류의 섹션만 왼쪽 목차에 보여 줍니다(guide.html). 대분류가 없으면 예전처럼 전체 목차.
+  async function renderMenu() {
+    freshPanel();
+    const title = head('상단 메뉴', '「서버 가이드」와 「컨텐츠」에 마우스를 올리면 펼쳐지는 항목을 정합니다');
+    panel.innerHTML = title + '<div class="loading">불러오는 중</div>';
+    const M = await import('../assets/js/menu.js');
+    const [sections, pages, snap] = await Promise.all([P.listSections(), P.listPages({ editorView: true }), getDoc(doc(db, 'settings', 'menu'))]);
+    const top = sections.filter((s) => !s.parentId || !sections.some((t) => t.id === s.parentId));
+    const docCount = (sid) => pages.filter((p) => p.sectionId === sid || sections.some((c) => c.parentId === sid && c.id === p.sectionId)).length;
+    const unsaved = !snap.exists(); // 한 번도 저장 안 함 → 기본값(처음 시작하기 · RPG · 후원) 을 보여 줌
+    let groups = (snap.exists() ? snap.data().groups || [] : M.DEFAULT_MENU.groups).map((g) => ({ id: g.id, name: g.name || '', desc: g.desc || '', icon: g.icon || '', sectionIds: (g.sectionIds || []).filter((id) => top.some((s) => s.id === id)) }));
+    // 메뉴 줄 순서 (서버 가이드 · 컨텐츠 · 패치노트 · 시세 · 이벤트)
+    let navKeys = M.navOrder(snap.exists() ? snap.data().nav : null);
+    const navLabel = (k) => M.NAV_ITEMS.find(([x]) => x === k)?.[1] || k;
+    const navRows = () => navKeys.map((k, i) => `
+      <div class="nav-row" data-nav="${esc(k)}">
+        <span class="nav-num">${i + 1}</span><b>${esc(navLabel(k))}</b>
+        <span class="g-actions">
+          <button type="button" class="btn xs ghost" data-nact="up" aria-label="${esc(navLabel(k))} 앞으로"${i === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="btn xs ghost" data-nact="down" aria-label="${esc(navLabel(k))} 뒤로"${i === navKeys.length - 1 ? ' disabled' : ''}>↓</button>
+        </span>
+      </div>`).join('');
+    // 서버 가이드: 바로 가는 링크 (사이트 페이지 · 문서 · 바깥 주소)
+    let guide = (snap.exists() && Array.isArray(snap.data().guide) ? snap.data().guide : M.DEFAULT_MENU.guide).map((x) => ({ id: x.id || M.newGroupId(), name: x.name || '', icon: x.icon || '', href: x.href || '' }));
+    const SITE_PAGES = [['commands.html', '명령어'], ['prices.html', '시세'], ['patch.html', '패치노트'], ['events.html', '이벤트'], ['search.html', '위키 검색']];
+    const docLinks = pages.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ko')).map((p) => [`guide.html?p=${encodeURIComponent(p.id)}`, p.title || p.id]);
+    const secLinks = top.map((s) => [`guide.html?s=${s.id}`, s.name]);
+    const known = new Set([...SITE_PAGES, ...secLinks, ...docLinks].map(([h]) => h));
+    const linkOptions = (cur) => `<option value="">— 고르세요</option>
+      <optgroup label="사이트 페이지">${SITE_PAGES.map(([h, n]) => `<option value="${esc(h)}"${h === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>
+      <optgroup label="섹션 (그 섹션 첫 문서, 왼쪽에 섹션 문서 목록)">${secLinks.map(([h, n]) => `<option value="${esc(h)}"${h === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>
+      <optgroup label="문서">${docLinks.map(([h, n]) => `<option value="${esc(h)}"${h === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>
+      <option value="__url"${cur && !known.has(cur) ? ' selected' : ''}>주소 직접 입력 (디스코드 등)</option>`;
+    const kRow = (x, i) => {
+      const custom = x.href === '__url' || (x.href && !known.has(x.href));
+      return `
+      <div class="g-row" data-gid="${esc(x.id)}">
+        <span class="g-ico" aria-hidden="true">${guideIllustration(x.name, x.icon)}</span>
+        <div class="stack" style="gap: 8px; min-width: 0">
+          <div class="form-row">
+            <div class="field"><label for="k-name-${i}">이름</label><input class="input" id="k-name-${i}" data-k="name" value="${esc(x.name)}" placeholder="예: 서버 규칙" maxlength="20"></div>
+            <div class="field"><label for="k-icon-${i}">아이콘</label><select class="select" id="k-icon-${i}" data-k="icon">${iconOptions(x.icon)}</select></div>
+          </div>
+          <div class="field"><label for="k-link-${i}">누르면 갈 곳</label><select class="select" id="k-link-${i}" data-k="link">${linkOptions(custom ? '__x' : x.href)}</select></div>
+          ${custom ? `<div class="field"><label for="k-url-${i}">주소</label><input class="input" id="k-url-${i}" data-k="url" value="${esc(x.href === '__url' ? '' : x.href)}" placeholder="https://… 또는 guide.html?p=문서주소"></div>` : ''}
+        </div>
+        <div class="g-actions">
+          <button type="button" class="btn xs ghost" data-kact="up" aria-label="${esc(x.name || '항목')} 위로"${i === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="btn xs ghost" data-kact="down" aria-label="${esc(x.name || '항목')} 아래로"${i === guide.length - 1 ? ' disabled' : ''}>↓</button>
+          <button type="button" class="btn xs ghost danger" data-kact="del" aria-label="${esc(x.name || '항목')} 삭제">${TRASH}</button>
+        </div>
+      </div>`;
+    };
+    let dirty = false;
+    const markDirty = () => { dirty = true; const d = $('#m-dirty'); if (d) d.textContent = '저장하지 않은 변경이 있어요'; };
+    const groupOf = (sid) => groups.find((g) => g.sectionIds.includes(sid));
+    const secName = (id) => top.find((s) => s.id === id)?.name || '';
+    const iconOptions = (cur) => '<option value="">자동 (이름으로 고름)</option>' + ICON_CHOICES.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const gRow = (g, i) => `
+      <div class="g-row" data-id="${esc(g.id)}">
+        <span class="g-ico" aria-hidden="true">${guideIllustration(g.name, g.icon)}</span>
+        <div class="stack" style="gap: 8px; min-width: 0">
+          <div class="form-row">
+            <div class="field"><label for="g-name-${i}">이름</label><input class="input" id="g-name-${i}" data-f="name" value="${esc(g.name)}" placeholder="예: 기본 컨텐츠" maxlength="20"></div>
+            <div class="field"><label for="g-icon-${i}">아이콘</label><select class="select" id="g-icon-${i}" data-f="icon">${iconOptions(g.icon)}</select></div>
+          </div>
+          <span class="subtitle g-secs" style="font-size: 12px">${g.sectionIds.length ? `섹션 ${g.sectionIds.length}개 · ${g.sectionIds.map((id) => esc(secName(id))).join(' · ')}` : '아직 담긴 섹션이 없어요 → 오른쪽 「섹션 나누기」에서 골라 주세요'}</span>
+        </div>
+        <div class="g-actions">
+          <button type="button" class="btn xs ghost" data-act="up" aria-label="${esc(g.name || '대분류')} 위로"${i === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="btn xs ghost" data-act="down" aria-label="${esc(g.name || '대분류')} 아래로"${i === groups.length - 1 ? ' disabled' : ''}>↓</button>
+          <button type="button" class="btn xs ghost danger" data-act="del" aria-label="${esc(g.name || '대분류')} 삭제">${TRASH}</button>
+        </div>
+      </div>`;
+    const secRows = () => top.map((s) => {
+      const cur = groupOf(s.id)?.id || '';
+      return `<tr>
+        <td><span class="m-sec"><span class="m-sec-ico" aria-hidden="true">${guideIllustration(s.name, s.icon)}</span>${esc(s.name)}<span class="subtitle" style="font-size: 12px">문서 ${docCount(s.id)}</span></span></td>
+        <td><select class="select" data-sec="${esc(s.id)}" aria-label="${esc(s.name)} 대분류"${groups.length ? '' : ' disabled'}>
+          <option value="">— 없음 (전체 보기에만)</option>
+          ${groups.map((g) => `<option value="${esc(g.id)}"${g.id === cur ? ' selected' : ''}>${esc(g.name || '(이름 없음)')}</option>`).join('')}
+        </select></td>
+      </tr>`;
+    }).join('');
+    const draw = () => {
+      const loose = top.filter((s) => !groupOf(s.id));
+      panel.innerHTML = title + `
+        <div class="card plain form-card">
+          <h2 style="font-size: 20px">메뉴 순서</h2>
+          <span class="subtitle" style="font-size: 12px">상단 메뉴 줄에 보이는 순서예요(왼쪽 → 오른쪽, 휴대폰에서는 위 → 아래). ↑ 은 앞(왼쪽)으로, ↓ 은 뒤(오른쪽)로.</span>
+          <div class="nav-order" id="nav-order">${navRows()}</div>
+          <div class="nav-preview" aria-label="미리 보기">${navKeys.map((k) => `<span>${esc(navLabel(k))}</span>`).join('')}</div>
+        </div>
+        <div class="card plain form-card">
+          <div class="row-between"><h2 style="font-size: 20px">서버 가이드</h2><button type="button" class="btn sm secondary" id="k-add">${PLUS} 항목 추가</button></div>
+          <span class="subtitle" style="font-size: 12px">상단 「서버 가이드」에 마우스를 올리면 순서대로 펼쳐지는 바로가기예요. 「서버 가이드」 글자 자체는 첫 항목으로 갑니다. 하나도 없으면 「서버 가이드」 메뉴가 숨어요.${unsaved || !snap.data()?.guide ? ' <b>지금은 기본값(처음 시작하기 · 펭귄법전 · 명령어 · 편의기능 · 후원)이 보이는 중이에요.</b>' : ''}</span>
+          <div class="stack" id="k-list" style="gap: 10px">${guide.length ? guide.map(kRow).join('') : '<div class="empty">항목이 없습니다. 「항목 추가」로 만들어 보세요.</div>'}</div>
+        </div>
+        <h2 style="font-size: 20px; margin-top: 6px">컨텐츠</h2>
+        <div class="notice-box" style="display: block; font-size: 13px; line-height: 1.7">
+          유저가 상단 <b>컨텐츠</b>에 마우스를 올리면 여기 대분류가 순서대로 펼쳐지고, 고르면 컨텐츠 화면 왼쪽 목차에 <b>그 대분류에 담긴 섹션만</b> 보입니다.<br>
+          ${unsaved ? '<b>지금은 기본값(직업 · 마을 · 펫 · 탐험 · RPG · 인챈트 · 즐길거리 · 꾸미기)이 보이는 중이에요.</b> 고치고 「저장」하면 그때부터 저장한 값이 쓰입니다.<br>' : ''}대분류에 넣지 않은 섹션은 상단 「컨텐츠」 글자를 누르면 나오는 <b>전체 목차</b>에서만 보여요. 대분류를 하나도 만들지 않으면 지금처럼 전체 목차가 그대로 나옵니다. 하단 사이트 지도의 「컨텐츠」 칸도 이 목록을 씁니다.
+        </div>
+        <div class="menu-grid">
+          <div class="card plain form-card">
+            <div class="row-between"><h2 style="font-size: 20px">대분류</h2><button type="button" class="btn sm secondary" id="g-add">${PLUS} 대분류 추가</button></div>
+            <div class="stack" id="g-list" style="gap: 10px">${groups.length ? groups.map(gRow).join('') : '<div class="empty">아직 대분류가 없습니다. 「대분류 추가」로 만들어 보세요.<br>예: 기본 컨텐츠 · 경제형 컨텐츠 · 수집형 컨텐츠</div>'}</div>
+          </div>
+          <div class="card plain form-card">
+            <div class="row-between"><h2 style="font-size: 20px">섹션 나누기</h2>${loose.length && groups.length ? `<span class="tag gray">대분류 없음 ${loose.length}개</span>` : ''}</div>
+            <span class="subtitle" style="font-size: 12px">최상위 섹션마다 들어갈 대분류를 고릅니다. 하위 섹션은 상위를 따라갑니다. 대분류 안 순서는 문서 관리의 목차 순서와 같아요.</span>
+            <div class="table-wrap"><table class="table"><thead><tr><th>섹션</th><th>대분류</th></tr></thead><tbody id="m-secs">${secRows()}</tbody></table></div>
+          </div>
+        </div>
+        <div class="m-savebar"><span class="subtitle" id="m-dirty">${dirty ? '저장하지 않은 변경이 있어요' : ''}</span><button type="button" class="btn primary" id="m-save">저장</button></div>`;
+    };
+    draw();
+    const rowOf = (el) => groups.find((g) => g.id === el.closest('.g-row')?.dataset.id);
+    const kOf = (el) => guide.find((x) => x.id === el.closest('[data-gid]')?.dataset.gid);
+    panel.addEventListener('input', (e) => {
+      const k = e.target.dataset.k, x = k && kOf(e.target);
+      if (x) {
+        if (k === 'name' || k === 'icon') { x[k] = e.target.value; e.target.closest('.g-row').querySelector('.g-ico').innerHTML = guideIllustration(x.name, x.icon); }
+        if (k === 'url') x.href = e.target.value.trim() || '__url';
+        if (k === 'link') { x.href = e.target.value; markDirty(); draw(); $(`[data-gid="${CSS.escape(x.id)}"] [data-k="${x.href === '__url' ? 'url' : 'link'}"]`)?.focus(); return; }
+        markDirty();
+        return;
+      }
+      const f = e.target.dataset.f, g = f && rowOf(e.target);
+      if (!g) return;
+      g[f] = e.target.value;
+      if (f === 'icon' || f === 'name') e.target.closest('.g-row').querySelector('.g-ico').innerHTML = guideIllustration(g.name, g.icon);
+      if (f === 'name') $('#m-secs').innerHTML = secRows();
+      markDirty();
+    });
+    panel.addEventListener('change', (e) => {
+      const sid = e.target.dataset.sec;
+      if (!sid) return;
+      groups.forEach((g) => { g.sectionIds = g.sectionIds.filter((x) => x !== sid); });
+      const to = groups.find((g) => g.id === e.target.value);
+      if (to) to.sectionIds.push(sid);
+      markDirty(); draw();
+    });
+    panel.addEventListener('click', async (e) => {
+      const nact = e.target.closest('[data-nact]');
+      if (nact) {
+        const i = navKeys.indexOf(nact.closest('[data-nav]').dataset.nav), j = nact.dataset.nact === 'up' ? i - 1 : i + 1;
+        if (i < 0 || j < 0 || j >= navKeys.length) return;
+        [navKeys[i], navKeys[j]] = [navKeys[j], navKeys[i]];
+        markDirty(); draw();
+        $(`#nav-order [data-nav="${CSS.escape(navKeys[j])}"] [data-nact="${nact.dataset.nact}"]:not(:disabled)`)?.focus();
+        return;
+      }
+      if (e.target.closest('#k-add')) {
+        guide.push({ id: M.newGroupId(), name: '', icon: '', href: '' });
+        markDirty(); draw();
+        $(`#k-name-${guide.length - 1}`)?.focus();
+        return;
+      }
+      const kact = e.target.closest('[data-kact]');
+      if (kact) {
+        const x = kOf(kact), i = guide.indexOf(x);
+        if (!x) return;
+        if (kact.dataset.kact === 'del') {
+          if (!confirm(`「${x.name || '이름 없는 항목'}」를 서버 가이드 메뉴에서 뺄까요? (연결된 문서 · 페이지는 그대로)`)) return;
+          guide.splice(i, 1);
+        } else {
+          const j = kact.dataset.kact === 'up' ? i - 1 : i + 1;
+          if (j < 0 || j >= guide.length) return;
+          [guide[i], guide[j]] = [guide[j], guide[i]];
+        }
+        markDirty(); draw();
+        return;
+      }
+      if (e.target.closest('#g-add')) {
+        groups.push({ id: M.newGroupId(), name: '', desc: '', icon: '', sectionIds: [] });
+        markDirty(); draw();
+        $(`#g-name-${groups.length - 1}`)?.focus();
+        return;
+      }
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        const g = rowOf(act), i = groups.indexOf(g);
+        if (!g) return;
+        if (act.dataset.act === 'del') {
+          if (!confirm(`「${g.name || '이름 없는 대분류'}」를 지울까요? 담긴 섹션 ${g.sectionIds.length}개는 「대분류 없음」이 됩니다(섹션 · 문서는 그대로).`)) return;
+          groups.splice(i, 1);
+        } else {
+          const j = act.dataset.act === 'up' ? i - 1 : i + 1;
+          if (j < 0 || j >= groups.length) return;
+          [groups[i], groups[j]] = [groups[j], groups[i]];
+        }
+        markDirty(); draw();
+        return;
+      }
+      if (e.target.closest('#m-save')) {
+        const kBad = guide.findIndex((x) => !x.name.trim() || !M.safeMenuHref(x.href));
+        if (kBad >= 0) {
+          const x = guide[kBad];
+          toast(!x.name.trim() ? '서버 가이드 항목 이름을 입력해 주세요' : '서버 가이드 항목의 「누르면 갈 곳」을 골라 주세요 (주소는 https:// 로 시작)');
+          $(`#k-${!x.name.trim() ? 'name' : x.href === '__url' || !M.safeMenuHref(x.href) && $(`#k-url-${kBad}`) ? 'url' : 'link'}-${kBad}`)?.focus();
+          return;
+        }
+        const guideClean = guide.map((x) => ({ id: x.id, name: x.name.trim(), icon: x.icon, href: M.safeMenuHref(x.href) }));
+        const bad = groups.findIndex((g) => !g.name.trim());
+        if (bad >= 0) { toast('대분류 이름을 입력해 주세요'); $(`#g-name-${bad}`)?.focus(); return; }
+        const clean = groups.map((g) => ({ id: g.id, name: g.name.trim(), desc: g.desc.trim(), icon: g.icon, sectionIds: g.sectionIds }));
+        await setDoc(doc(db, 'settings', 'menu'), { nav: navKeys, guide: guideClean, groups: clean, updatedAt: serverTimestamp(), updatedBy: me.name });
+        M.rememberMenu({ nav: navKeys, guide: guideClean, groups: clean });
+        renderHeader('admin'); renderFooter(); // 상단 메뉴 · 하단 지도 바로 반영
+        dirty = false; $('#m-dirty').textContent = '';
+        toast('저장했습니다');
+      }
     });
   }
 
@@ -908,6 +1133,7 @@
     const [tab, arg] = h.split(':');
     $$('.admin-nav [data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (tab === 'docs') return renderDocs();
+    if (tab === 'menu') return renderMenu();
     if (tab === 'views') return renderViews();
     if (tab === 'settings') return renderSettings();
     if (tab === 'editors') return renderEditors();
