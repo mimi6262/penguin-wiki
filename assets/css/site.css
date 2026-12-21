@@ -2141,3 +2141,5 @@ html[data-theme="dark"] .tag.fill { color: #fff; }
   html[data-theme="dark"] .hero-scene::after { background: linear-gradient(180deg, #15202a 0%, #15202a65 26%, transparent 55%); }
 }
 .tree .sec .cnt { display: none; } /* 목차에 문서 수는 보이지 않게 */
+/* 서버 추천 단추 두 개 (홈 「서버 추천」 칸 · 추천 알림) */
+.vote-btns { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }

@@ -451,7 +451,8 @@
 
         <h2 style="font-size: 20px; margin-top: 8px">커뮤니티</h2>
         <div class="form-row">${F('discordUrl', '디스코드 초대 링크 (비우면 버튼 숨김)', s.discordUrl, 'https://discord.gg/…')}${F('discordDesc', '디스코드 안내 문구', s.discordDesc, '비우면: 마을 이웃들과 소식과 이야기를 나눠요.')}</div>
-        <div class="form-row">${F('minelistUrl', '마인리스트 추천 링크 (비우면 버튼 숨김)', s.minelistUrl, 'https://minelist.kr/…')}${F('minelistDesc', '마인리스트 안내 문구', s.minelistDesc, '비우면: 오늘도 펭귄마을을 응원해 주세요.')}</div>
+        <div class="form-row">${F('minelistUrl', '마인리스트 추천 링크 (비우면 버튼 숨김)', s.minelistUrl, 'https://minelist.kr/…')}${F('minelistDesc', '서버 추천 안내 문구 (홈 「서버 추천」 칸)', s.minelistDesc, '비우면: 오늘도 펭귄마을을 응원해 주세요.')}</div>
+        <div class="form-row">${F('mineboardUrl', '마인보드 추천 링크 (비우면 버튼 숨김)', s.mineboardUrl ?? 'https://www.mineboard.kr/ko/explore/servers/penguins-kr/vote', 'https://www.mineboard.kr/…/vote')}<div></div></div>
         <h2 style="font-size: 20px; margin-top: 8px">푸터 사업자 정보</h2>
         <div class="form-row">${F('company', '상호', b.company)}${F('owner', '대표', b.owner)}</div>
         <div class="form-row">${F('regNo', '사업자등록번호', b.regNo, '000-00-00000')}<div></div></div>
@@ -576,7 +577,7 @@
         seasonTag: v('seasonTag'), tagline: v('tagline'), serverAddress: v('serverAddress'), version: v('version'),
         mediaUrl: v('mediaUrl'), howToSlug: v('howToSlug'), inquiryUrl: v('inquiryUrl'),
         onlineCount: oc === '' ? null : Number(oc), liveStatus: $('#liveStatus').checked,
-        discordUrl: v('discordUrl'), discordDesc: v('discordDesc'), minelistUrl: v('minelistUrl'), minelistDesc: v('minelistDesc'),
+        discordUrl: v('discordUrl'), discordDesc: v('discordDesc'), minelistUrl: v('minelistUrl'), minelistDesc: v('minelistDesc'), mineboardUrl: v('mineboardUrl'),
         business: { company: v('company'), owner: v('owner'), regNo: v('regNo') },
         cursor: cursorState,
         home: Object.fromEntries(Object.keys(HOME_TEXT_DEFAULTS).map((k) => [k, ($('#home-' + k).value || '').trim()])),

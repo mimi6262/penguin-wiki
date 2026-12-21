@@ -2,10 +2,10 @@
 // 규칙
 //  - 하트를 하나도 안 눌렀으면 진행 중(팝업 켜진) 이벤트 전부, 하트가 있으면 누른 것만
 //  - 닫으면 그날은 다시 안 뜸 (브라우저 저장)
-//  - 마인리스트: 설정한 시간대에만, 추천하기/닫기 후 다음 날 다시
+//  - 서버 추천(마인리스트 · 마인보드): 설정한 시간대에만. 누른 단추만 사라지고 둘 다 누르면 그날은 끝, 닫기 후 다음 시간대에 다시
 import { listEvents, getPopupSettings, getHearts, popupWindows } from './content.js';
 import { popupPhase, eventOccurrence, popupEndsAt, inDailyWindow, fmtRemaining, todayKST, fmtKST, WEEKDAYS } from './time.js';
-import { esc, ROOT, safeUrl } from './ui.js';
+import { esc, ROOT, safeUrl, MINEBOARD_URL } from './ui.js';
 
 const STAR = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#BA7517" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>';
 const FLAME = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A63A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-6 1-9z"/></svg>';
@@ -81,12 +81,17 @@ export async function initPopups() {
     timers.push(setInterval(tick, 1000));
   });
 
-  // 마인리스트 추천: 시간대 여러 개. 닫기 → 그 시간대만 오늘 숨김, 추천하기 → 오늘 전부 숨김 (자정 지나면 새 날)
-  // 페이지를 켜 둔 채 시간대에 들어서도 뜨도록 1분마다 다시 확인합니다.
+  // 서버 추천: 시간대 여러 개. 닫기 → 그 시간대만 오늘 숨김, 단추를 누르면 그 사이트는 오늘 끝 (자정 지나면 새 날)
+  // 마인리스트 · 마인보드 둘 다 오늘 눌렀으면 안 뜸. 페이지를 켜 둔 채 시간대에 들어서도 뜨도록 1분마다 다시 확인합니다.
   const windows = popupWindows(settings);
+  const sites = [
+    ['ml_voted', '마인리스트', safeUrl(settings?.url)],
+    ['mb_voted', '마인보드', settings?.mbUrl === undefined || settings?.mbUrl === null ? MINEBOARD_URL : safeUrl(settings.mbUrl)],
+  ].filter(([, , u]) => u);
   let mlEl = null;
   const showMinelist = () => {
-    if (mlEl || !settings?.enabled || !settings.url || dismissed('ml_voted')) return;
+    const todo = sites.filter(([k]) => !dismissed(k));
+    if (mlEl || !settings?.enabled || !todo.length) return;
     const idx = windows.findIndex((w, i) => inDailyWindow(w.start, w.end) && !dismissed(`ml_${i}`));
     if (idx < 0) return;
     const w = windows[idx];
@@ -95,17 +100,21 @@ export async function initPopups() {
     el.setAttribute('role', 'status');
     el.innerHTML = `${STAR}
       <div class="grow">
-        <div style="font-size:14px">${esc(w.text || settings.text || '마인리스트 추천으로 서버를 응원해 주세요')}</div>
+        <div style="font-size:14px">${esc(w.text || settings.text || '서버 추천으로 펭귄마을을 응원해 주세요')}</div>
         <div class="sub">${esc(w.start)} ~ ${esc(w.end)} · 추천은 하루 한 번</div>
       </div>
-      <a class="btn sm primary" href="${esc(safeUrl(settings.url) || '#')}" target="_blank" rel="noopener">추천하기</a>
+      <div class="vote-btns">${todo.map(([k, name, u]) => `<a class="btn sm primary" data-vote="${k}" href="${esc(u)}" target="_blank" rel="noopener">${name}</a>`).join('')}</div>
       <button type="button" class="close" aria-label="알림 닫기">${CLOSE}</button>`;
-    el.querySelector('.close').addEventListener('click', () => { dismiss(`ml_${idx}`); el.remove(); mlEl = null; });
-    el.querySelector('a.btn').addEventListener('click', () => { dismiss('ml_voted'); setTimeout(() => { el.remove(); mlEl = null; }, 300); });
+    const close = () => { el.remove(); mlEl = null; };
+    el.querySelector('.close').addEventListener('click', () => { dismiss(`ml_${idx}`); close(); });
+    el.querySelectorAll('[data-vote]').forEach((a) => a.addEventListener('click', () => {
+      dismiss(a.dataset.vote);
+      setTimeout(() => { a.remove(); if (!el.querySelector('[data-vote]')) close(); }, 300);
+    }));
     stack().appendChild(el);
     mlEl = el;
     // 시간대가 끝나면 스스로 사라짐
-    const check = setInterval(() => { if (!inDailyWindow(w.start, w.end)) { el.remove(); mlEl = null; clearInterval(check); } }, 30000);
+    const check = setInterval(() => { if (!inDailyWindow(w.start, w.end)) { close(); clearInterval(check); } }, 30000);
   };
   showMinelist();
   setInterval(showMinelist, 60000);

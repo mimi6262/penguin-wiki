@@ -100,13 +100,16 @@ try {
   });
 } catch {}
 
-// 사이트 설정의 링크 (디스코드 · 마인리스트 · 문의센터 · 접속 방법) — 머리글 · 바닥글이 바로 그리도록 기억
+// 마인보드 추천: 사이트 설정에 한 번도 저장하지 않았으면 이 주소 (설정에서 비우면 숨김)
+export const MINEBOARD_URL = 'https://www.mineboard.kr/ko/explore/servers/penguins-kr/vote';
+export const mineboardUrl = (s) => (s?.mineboardUrl === undefined || s?.mineboardUrl === null ? MINEBOARD_URL : safeUrl(s.mineboardUrl));
+// 사이트 설정의 링크 (디스코드 · 마인리스트 · 마인보드 · 문의센터 · 접속 방법) — 머리글 · 바닥글이 바로 그리도록 기억
 const LINKS_KEY = 'pw_links';
 function cachedLinks() {
   try { return JSON.parse(localStorage.getItem(LINKS_KEY) || 'null') || {}; } catch { return {}; }
 }
 function rememberLinks(s) {
-  const l = { discordUrl: safeUrl(s?.discordUrl), minelistUrl: safeUrl(s?.minelistUrl), inquiryUrl: safeUrl(s?.inquiryUrl), howToSlug: String(s?.howToSlug || '') };
+  const l = { discordUrl: safeUrl(s?.discordUrl), minelistUrl: safeUrl(s?.minelistUrl), mineboardUrl: mineboardUrl(s), inquiryUrl: safeUrl(s?.inquiryUrl), howToSlug: String(s?.howToSlug || '') };
   try { localStorage.setItem(LINKS_KEY, JSON.stringify(l)); } catch {}
   return l;
 }
@@ -273,7 +276,7 @@ function paintFooter() {
     ['컨텐츠', [...menu.groups.map((g) => A(`guide.html?c=${encodeURIComponent(g.id)}`, g.name)), A('guide.html', '전체 컨텐츠')]],
     ['소식', [A('patch.html', '패치노트'), A('events.html', '이벤트')]],
     ['정보', [A('prices.html', '시세'), A('search.html', '위키 검색')]],
-    ['커뮤니티', [links.discordUrl && X(links.discordUrl, '디스코드'), links.minelistUrl && X(links.minelistUrl, '마인리스트 추천'), links.inquiryUrl && X(links.inquiryUrl, '문의센터')].filter(Boolean)],
+    ['커뮤니티', [links.discordUrl && X(links.discordUrl, '디스코드'), links.minelistUrl && X(links.minelistUrl, '마인리스트 추천'), mineboardUrl(links) && X(mineboardUrl(links), '마인보드 추천'), links.inquiryUrl && X(links.inquiryUrl, '문의센터')].filter(Boolean)],
   ].filter(([, l]) => l.length);
   el.className = 'pw-foot';
   el.innerHTML = `

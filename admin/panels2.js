@@ -448,7 +448,7 @@ export async function renderPopups(ctx) {
   panel.innerHTML = head('알림 설정', '하단 우측 팝업의 동작 규칙') + `
     <div class="admin-split even">
       <form class="card plain form-card" id="ml-form" style="border-color: var(--line)">
-        <div class="row-between"><h2 style="font-size: 20px">마인리스트 추천 알림</h2>${toggle(!!s.enabled, 'id="ml-enabled"')}</div>
+        <div class="row-between"><h2 style="font-size: 20px">서버 추천 알림 (마인리스트 · 마인보드)</h2>${toggle(!!s.enabled, 'id="ml-enabled"')}</div>
         <div class="field">
           <span style="font-size: 13px; color: var(--label)">매일 노출 시간대 (한국 시간, 최대 4개)</span>
           <div class="stack" id="ml-windows" style="gap: 8px">${C.popupWindows(s).map(rowHtml).join('')}</div>
@@ -458,9 +458,10 @@ export async function renderPopups(ctx) {
           </div>
         </div>
         ${F('ml-url', '마인리스트 추천 링크', s.url || '', { ph: 'https://minelist.kr/servers/…/votes/new' })}
+        ${F('mb-url', '마인보드 추천 링크 (비우면 마인보드 단추 없음)', s.mbUrl ?? 'https://www.mineboard.kr/ko/explore/servers/penguins-kr/vote', { ph: 'https://www.mineboard.kr/…/vote' })}
         ${F('ml-text', '기본 팝업 문구', s.text || '', { ph: '예: 오늘의 마인리스트 추천을 부탁드려요' })}
         <div class="notice-box" style="font-size: 12px; display: block; line-height: 1.6">
-          <b>닫기</b>를 누르면 그 시간대만 오늘 다시 안 뜨고, <b>추천하기</b>를 누르면 오늘 남은 시간대에는 안 뜹니다. 자정이 지나면 새로운 날로 칩니다 (마인리스트 추천 초기화와 같음).<br>
+          <b>닫기</b>를 누르면 그 시간대만 오늘 다시 안 뜨고, 마인리스트 · 마인보드 단추는 누른 것만 사라지고, 둘 다 누르면 오늘 남은 시간대에는 안 뜹니다. 자정이 지나면 새로운 날로 칩니다 (마인리스트 추천 초기화와 같음).<br>
           페이지를 켜 둔 상태에서도 시간대에 들어서면 뜹니다.
         </div>
         <button type="submit" class="btn primary">저장</button>
@@ -503,7 +504,7 @@ export async function renderPopups(ctx) {
     const v = (id) => $('#' + id, panel).value.trim();
     const windows = readWindows().filter((w) => w.start && w.end);
     if (isOn($('#ml-enabled', panel)) && !windows.length) return toast('시간대를 하나 이상 넣어 주세요');
-    await C.savePopupSettings({ enabled: isOn($('#ml-enabled', panel)), windows, url: v('ml-url'), text: v('ml-text') }, me.name);
+    await C.savePopupSettings({ enabled: isOn($('#ml-enabled', panel)), windows, url: v('ml-url'), mbUrl: v('mb-url'), text: v('ml-text') }, me.name);
     toast('저장했습니다');
   });
   // 디스코드

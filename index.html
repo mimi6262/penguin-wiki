@@ -95,10 +95,13 @@
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#BA7517" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>
           </span>
           <div class="grow">
-            <h3>마인리스트</h3>
+            <h3>서버 추천</h3>
             <p id="minelist-desc">오늘도 펭귄마을을 응원해 주세요.</p>
           </div>
-          <a class="btn primary" id="btn-minelist" href="#" target="_blank" rel="noopener">추천하기</a>
+          <div class="vote-btns">
+            <a class="btn primary" id="btn-minelist" href="#" target="_blank" rel="noopener">마인리스트</a>
+            <a class="btn primary" id="btn-mineboard" href="#" target="_blank" rel="noopener">마인보드</a>
+          </div>
         </div>
       </div>
     </section>
@@ -113,7 +116,7 @@
 <footer id="site-footer"></footer>
 
 <script type="module">
-  import { renderHeader, renderFooter, loadSiteSettings, $, esc, safeUrl, copyText, toast, initReveal, guideIcon, illustration } from './assets/js/ui.js';
+  import { renderHeader, renderFooter, loadSiteSettings, $, esc, safeUrl, mineboardUrl, copyText, toast, initReveal, guideIcon, illustration } from './assets/js/ui.js';
   document.querySelectorAll('.community .icon').forEach((el,i)=>{el.innerHTML=illustration(i ? 'star' : 'chat');});
   renderHeader('');
   renderFooter();
@@ -171,7 +174,7 @@
     $('#server-address').textContent = s.serverAddress || '준비 중'; $('#server-version').textContent = s.version || '-';
     put('#discord-desc', s.discordDesc); put('#minelist-desc', s.minelistDesc);
     // 링크 버튼: 주소가 있으면 연결, 비워 두면 버튼을 숨깁니다 (빈 링크로 같은 페이지가 새 탭에 열리지 않게)
-    [['#btn-discord', s.discordUrl], ['#btn-minelist', s.minelistUrl], ['#btn-inquiry', s.inquiryUrl]].forEach(([id, url]) => {
+    [['#btn-discord', s.discordUrl], ['#btn-minelist', s.minelistUrl], ['#btn-mineboard', mineboardUrl(s)], ['#btn-inquiry', s.inquiryUrl]].forEach(([id, url]) => {
       const a = $(id), u = safeUrl(url); if (u) a.href = u; else a.hidden = true;
     });
     if (s.howToSlug) $('#btn-howto').href = `guide.html?p=${encodeURIComponent(s.howToSlug)}`;
