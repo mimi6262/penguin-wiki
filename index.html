@@ -6,7 +6,7 @@
 <title>펭귄서버 위키</title>
 <meta name="description" content="펭귄서버 공식 위키 — 가이드, 명령어, 시세, 이벤트">
 <link rel="stylesheet" href="assets/css/site.css">
-<script>window.PW_ROOT = './';</script>
+<script>window.PW_ROOT = './'; /* 라이트 · 다크: 그리기 전에 정함 (ui.js setTheme) */ (function(){try{var t=localStorage.getItem('pw_theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
 </head>
 <body class="home-page">
 <header id="site-header"></header>
@@ -223,7 +223,7 @@
       const { listPatchNotes, patchTitle } = await import('./assets/js/content.js');
       const notes = await listPatchNotes({ max: 2 });
       if (notes.length) {
-        $('#home-patch-list').innerHTML = notes.map((n) => `<a class="item" href="patch.html"><span class="d">${esc(n.date)}</span><span class="t">${esc(patchTitle(n))}</span></a>`).join('');
+        $('#home-patch-list').innerHTML = notes.map((n) => `<a class="item" href="patch.html?id=${encodeURIComponent(n.id)}"><span class="d">${esc(n.date)}</span><span class="t">${esc(patchTitle(n))}</span></a>`).join('');
         $('#home-patch').hidden = false;
         initReveal();
       }

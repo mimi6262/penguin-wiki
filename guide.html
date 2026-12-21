@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>컨텐츠 — 펭귄서버 위키</title>
 <link rel="stylesheet" href="assets/css/site.css">
-<script>window.PW_ROOT = './';</script>
+<script>window.PW_ROOT = './'; /* 라이트 · 다크: 그리기 전에 정함 (ui.js setTheme) */ (function(){try{var t=localStorage.getItem('pw_theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -18,8 +18,7 @@
     <div style="display: contents">
     <button type="button" class="btn sm secondary tree-toggle" id="tree-toggle" aria-expanded="false" aria-controls="tree">목차 보기</button>
     <aside class="card tree" aria-label="컨텐츠 목차" id="tree">
-      <div class="head"><span class="seal sm" aria-hidden="true"></span>컨텐츠<span id="tree-qtag"></span></div>
-      <label class="tree-find"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="tree-find" placeholder="문서 찾기 (초성 OK)" aria-label="목차에서 문서 찾기" autocomplete="off" enterkeyhint="search"></label>
+      <div class="head"><span class="seal sm" aria-hidden="true" id="tree-ico"></span><span id="tree-title">컨텐츠</span><span id="tree-qtag"></span></div>
       <div id="tree-list"><div class="loading">목차를 불러오는 중입니다</div></div>
     </aside>
     </div>
@@ -53,7 +52,8 @@
 <footer id="site-footer"></footer>
 
 <script type="module">
-  import { renderHeader, renderFooter, $, esc, param, fmtDate } from './assets/js/ui.js';
+  import { renderHeader, renderFooter, setNavGroup, $, esc, param, fmtDate } from './assets/js/ui.js';
+  import { cachedMenu, loadMenu, groupOfSection } from './assets/js/menu.js';
   import { guideIllustration } from './assets/js/illustrations.js';
   import { buildTree, flatten, treeTitle } from './assets/js/tree.js';
   // 따로 보는 문서는 상단 메뉴에서 컨텐츠를 켜지 않음 (펭귄법전만 자기 메뉴)
@@ -79,7 +79,7 @@
   let treeDoc;      // treeOpen 이 어느 문서에서 만든 것인지
   let findQ = '';   // 목차 찾기 칸에 쓴 글자
   try { localStorage.removeItem('pw_tree_open'); } catch {} // 예전에 기억해 두던 펼침 상태는 지움
-  const urlState = (u) => ({ slug: u.searchParams.get('p'), sec: u.searchParams.get('s'), q: (u.searchParams.get('q') || '').trim().toLowerCase(), hl: (u.searchParams.get('hl') || '').trim() });
+  const urlState = (u) => ({ slug: u.searchParams.get('p'), sec: u.searchParams.get('s'), grp: u.searchParams.get('c') || '', q: (u.searchParams.get('q') || '').trim().toLowerCase(), hl: (u.searchParams.get('hl') || '').trim() });
   let at = urlState(new URL(location.href));
   let data = null;   // { sections, pages, extra } 지금 그린 목차 · 문서
   let editor = null; // 로그인 확인 전에는 null
@@ -90,8 +90,45 @@
   let md = null;
   const mdReady = import('./assets/js/markdown.js').then((m) => (md = m));
 
-  const viewOf = () => {
-    const { tree, orphans } = buildTree(data.sections, data.pages.filter((p) => !isFooterDoc(p.id)));
+  // 왼쪽 목차 · 이전/다음의 범위 (땃쥐처럼 지금 분류의 문서만):
+  //  - 문서(?p) · 섹션(?s)이 든 대분류(관리 → 컨텐츠 메뉴) — 대분류에 없는 섹션이면 그 최상위 섹션 하나({ sec: true })
+  //  - ?c=대분류
+  //  - 아무것도 없으면(guide.html · ?c=all) 범위 없음 → 컨텐츠 첫 화면(섹션 카드 모음)
+  //  - 검색어(?q)가 있으면 전체 목차에서 거름
+  let menu = cachedMenu();
+  let group = null;
+  loadMenu().then((m) => { menu = m; paint(); }).catch(() => {});
+  const secScope = (secId) => {
+    const s = data.sections.find((x) => x.id === secId);
+    if (!s) return null;
+    const top = (s.parentId && data.sections.find((x) => x.id === s.parentId)) || s;
+    return groupOfSection(menu.groups, data.sections, top.id) || { id: 's:' + top.id, name: dispName(top), icon: top.icon, sectionIds: [top.id], sec: true };
+  };
+  // 화면에 보일 섹션 이름: 메뉴에서 그 섹션 하나만 가리키는 항목의 이름(「마을 · 생활」 → 메뉴 이름 「마을」), 없으면 섹션 이름
+  const dispName = (s) => {
+    if (!s) return '';
+    const g = menu.groups.find((x) => x.sectionIds.length === 1 && x.sectionIds[0] === s.id);
+    const k = (menu.guide || []).find((x) => x.href === `guide.html?s=${s.id}`);
+    return g ? g.name : k ? k.name : s.name;
+  };
+  const groupFor = () => {
+    if (!data || at.q) return null;
+    if (at.slug) {
+      const p = data.pages.find((x) => x.id === at.slug) || (data.extra && data.extra.id === at.slug ? data.extra : null);
+      return p && !isFooterDoc(p.id) ? secScope(p.sectionId) : null;
+    }
+    if (at.sec) return secScope(at.sec);
+    return menu.groups.find((g) => g.id === at.grp) || null;
+  };
+  const realGroup = () => (group && !group.sec ? group : null); // 메뉴에 있는 대분류일 때만
+  const viewOf = (g = group) => {
+    let secs = data.sections;
+    if (g) {
+      const ids = new Set(g.sectionIds);
+      secs = secs.filter((s) => ids.has(s.id) || (s.parentId && ids.has(s.parentId)));
+    }
+    const ok = new Set(secs.map((s) => s.id));
+    const { tree, orphans } = buildTree(secs, data.pages.filter((p) => !isFooterDoc(p.id) && (!g || ok.has(p.sectionId))));
     return { tree, orphans, flat: flatten(tree, orphans) };
   };
   // 현재 문서: ?p= > ?s=(섹션 첫 문서) > 첫 문서
@@ -102,7 +139,7 @@
       const childIds = data.sections.filter((c) => c.parentId === at.sec).map((c) => c.id);
       return v.flat.find((p) => p.sectionId === at.sec) || v.flat.find((p) => childIds.includes(p.sectionId)) || null;
     }
-    return at.q ? null : v.flat[0] || null;
+    return at.q || !group ? null : v.flat[0] || null; // 범위가 없으면 컨텐츠 첫 화면
   };
 
   // ---- 목차 ----
@@ -132,7 +169,33 @@
     // 섹션 줄: 펼침 화살표 · (최상위만) 홈 카드와 같은 아이콘 · 이름 · 문서 수
     const secHead = (s, level, count, open) => `<div class="sec ${level}${open ? ' open' : ''}" data-toggle data-sec="${esc(s.id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(s.name)} (문서 ${count}개)">${CHEV}${level === 'top' ? `<span class="sec-ico" aria-hidden="true">${guideIllustration(s.name, s.icon)}</span>` : ''}<span class="sec-name">${esc(s.name)}</span><span class="cnt" aria-hidden="true">${count}</span></div>`;
     $('#tree-qtag').innerHTML = q ? ` <span class="tag" style="margin-left:auto">검색: ${esc(q)}</span>` : '';
+    // 목차 머리: 지금 대분류 이름 · 아이콘 (찾는 중에는 전체에서 찾으므로 「컨텐츠」)
+    const g = filtering ? null : group;
+    $('#tree-title').textContent = g ? g.name : '컨텐츠';
+    const ico = $('#tree-ico');
+    if (g) { ico.className = 'grp-ico'; ico.innerHTML = guideIllustration(g.name, g.icon); } else { ico.className = 'seal sm'; ico.innerHTML = ''; }
     let html = '';
+    if (!filtering) {
+      // 땃쥐처럼: 접고 펴는 줄 · 숫자 없이 문서 이름만. 섹션이 여럿이면 작은 제목으로 나눔
+      const many = v.tree.length > 1;
+      v.tree.forEach((t) => {
+        if (many) html += `<div class="t-sec"><span class="sec-ico" aria-hidden="true">${guideIllustration(t.section.name, t.section.icon)}</span>${esc(t.section.name)}</div>`;
+        html += t.pages.map((p) => pageLink(p, t.section.name)).join('');
+        t.children.forEach((c) => {
+          if (!c.pages.length) return;
+          if (c.pages.length === 1) { const p = c.pages[0]; html += `<a class="page${current && p.id === current.id ? ' active' : ''}" href="guide.html?p=${encodeURIComponent(p.id)}" title="${esc(p.title)}"><span class="page-name">${esc(c.section.name)}</span>${p.public === false ? '<span class="tag gray draft">비공개</span>' : ''}</a>`; return; }
+          // 하위 섹션은 접고 펴는 묶음 — 지금 문서가 든 묶음만 펼침
+          const open = (current && c.pages.some((p) => p.id === current.id)) || c.section.id === at.sec;
+          html += `<details class="t-grp"${open ? ' open' : ''}><summary class="t-sub"><span>${esc(c.section.name)}</span></summary>${c.pages.map((p) => pageLink(p, c.section.name)).join('')}</details>`;
+        });
+      });
+      if (v.orphans.length) html += v.orphans.map((p) => pageLink(p)).join('');
+      if (!html) html = '<div class="empty">아직 문서가 없습니다.</div>';
+      $('#tree').classList.add('flat');
+      if (html !== treeHtml) { $('#tree-list').innerHTML = html; treeHtml = html; }
+      return;
+    }
+    $('#tree').classList.remove('flat');
     v.tree.forEach((t) => {
       const own = t.pages.filter(matches);
       let kidCount = 0;
@@ -164,9 +227,9 @@
     treeOpen[sec.dataset.sec] = open ? 1 : 0;
   };
   // 목차 찾기 칸: 쓰는 대로 제목으로 거름 (띄어쓰기 무시 · 초성 가능), Esc 로 지움
-  const runFind = () => { findQ = $('#tree-find').value.trim(); if (data && md) renderTree(viewOf(), pick(viewOf())); };
-  $('#tree-find').addEventListener('input', runFind);
-  $('#tree-find').addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.value) { e.target.value = ''; runFind(); } });
+  const runFind = () => { findQ = ($('#tree-find')?.value || '').trim(); paint(); };
+  $('#tree-find')?.addEventListener('input', runFind);
+  $('#tree-find')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.value) { e.target.value = ''; runFind(); } });
   $('#tree').addEventListener('click', (e) => { const sec = e.target.closest('[data-toggle]'); if (sec) toggleSec(sec); });
   $('#tree').addEventListener('keydown', (e) => {
     const sec = e.target.closest('[data-toggle]');
@@ -200,12 +263,15 @@
       $('#btn-history').style.display = 'none';
       return;
     }
+    const rg = realGroup();
+    const grpCrumb = rg ? `${SEP}<a href="guide.html?c=${encodeURIComponent(rg.id)}">${esc(rg.name)}</a>` : '';
     const base = `${HOME}${SEP}<a href="guide.html">컨텐츠</a>`;
+    if (!current && !slug && !q && !group) return setDoc('컨텐츠', HOME + SEP + '<span class="cur">컨텐츠</span>', overviewHtml());
     if (!current && slug) return setDoc('문서를 찾을 수 없습니다', base, '<p>주소가 바뀌었거나 아직 공개되지 않은 문서입니다.</p>');
     if (!current) {
-      return setDoc(q ? '검색 결과' : '컨텐츠', base, q
+      return setDoc(q ? '검색 결과' : (group ? group.name : '컨텐츠'), base + grpCrumb, q
         ? (v.flat.some((p) => (p.title || '').toLowerCase().includes(q)) ? '<p>왼쪽 목차에서 검색된 문서를 선택해 주세요.</p>' : '<p>검색 결과가 없습니다.</p>')
-        : '<p>왼쪽 목차에서 문서를 선택해 주세요.</p>');
+        : (group && !v.flat.length ? '<p>아직 이 분류에 올라온 문서가 없어요. 곧 채워질 예정이에요.</p>' : '<p>왼쪽 목차에서 문서를 선택해 주세요.</p>'));
     }
     if (current.public === false && !editor) return setDoc('비공개 문서', base, '<p>아직 공개되지 않은 문서입니다.</p>');
 
@@ -214,9 +280,11 @@
     const sec = data.sections.find((s) => s.id === current.sectionId);
     const parent = sec && sec.parentId ? data.sections.find((s) => s.id === sec.parentId) : null;
     $('#breadcrumb').innerHTML = HOME
-      + (isFooterDoc(current.id) ? '' : `${SEP}<a href="guide.html">컨텐츠</a>`)
-      + (parent ? `${SEP}<span>${esc(parent.name)}</span>` : '')
-      + (sec ? `${SEP}<span>${esc(sec.name)}</span>` : '')
+      // 서버 가이드에 걸린 섹션(처음 시작하기 · 편의기능 · 후원 …)은 「서버 가이드」 아래로
+      + (isFooterDoc(current.id) ? '' : group && group.sec && (menu.guide || []).some((x) => x.href === `guide.html?s=${group.sectionIds[0]}`) ? `${SEP}<span>서버 가이드</span>` : `${SEP}<a href="guide.html">컨텐츠</a>${grpCrumb}`)
+      // 대분류와 같은 섹션(섹션 하나짜리 대분류)은 한 번만. 최상위 섹션은 메뉴 이름(한 단어)으로
+      + (parent && !(rg && rg.sectionIds.length === 1 && rg.sectionIds[0] === parent.id) ? `${SEP}<span>${esc(dispName(parent))}</span>` : '')
+      + (sec && !(rg && rg.sectionIds.length === 1 && rg.sectionIds[0] === sec.id) ? `${SEP}<span>${esc(parent ? sec.name : dispName(sec))}</span>` : '')
       + `${SEP}<span class="cur">${esc(current.title)}</span>`;
     // 작성자는 편집자에게만 표시 (유저에게는 최종 수정일만). 날짜는 게시 기준 — 임시저장·공개 전환만으로는 바뀌지 않습니다
     $('#meta').innerHTML = `<span>최종 수정 ${fmtDate(current.publishedAt || current.updatedAt)}</span>${editor && current.updatedBy ? `<span aria-hidden="true">·</span><span>${esc(current.updatedBy)}</span>` : ''}${current.public === false ? '<span class="tag gray">비공개</span>' : ''}`;
@@ -254,12 +322,32 @@
       + (next ? `<a class="next" href="guide.html?p=${encodeURIComponent(next.id)}"><span class="k">다음</span><span>${esc(next.title)}</span></a>` : '');
   }
 
+  // 컨텐츠 첫 화면: 대분류마다 섹션 카드 (대분류에 없는 섹션은 「그 밖의 컨텐츠」)
+  function overviewHtml() {
+    const tops = data.sections.filter((s) => !s.parentId || !data.sections.some((x) => x.id === s.parentId));
+    const count = (s) => {
+      const ids = new Set([s.id, ...data.sections.filter((c) => c.parentId === s.id).map((c) => c.id)]);
+      return data.pages.filter((p) => ids.has(p.sectionId) && !isFooterDoc(p.id) && (editor || p.public !== false)).length;
+    };
+    const card = (s) => { const n = count(s); return `<a class="cx-card${n ? '' : ' empty'}" href="guide.html?s=${encodeURIComponent(s.id)}"><span class="cx-ico" aria-hidden="true">${guideIllustration(s.name, s.icon)}</span><span class="cx-name">${esc(dispName(s))}</span><span class="cx-cnt">${n ? `문서 ${n}개` : '준비 중'}</span></a>`; };
+    // 상단 「컨텐츠」 메뉴에 있는 섹션을 그 순서대로 앞에, 나머지는 문서 관리 순서대로 (제목 없이 카드 한 판)
+    const order = menu.groups.flatMap((g) => g.sectionIds);
+    const rank = (s) => { const k = order.indexOf(s.id); return k < 0 ? order.length : k; };
+    const list = tops.map((s, k) => [s, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => s);
+    return `<p class="cx-lead">알고 싶은 컨텐츠를 골라 주세요.</p><div class="cx-grid">${list.map(card).join('')}</div>`;
+  }
+
   function paint() {
     if (!data || !md) return;
+    group = groupFor();
     const v = viewOf();
     const current = pick(v);
-    renderTree(v, current);
+    // 범위 없는 컨텐츠 첫 화면은 왼쪽 목차 없이 넓게
+    $('.guide-layout').classList.toggle('overview', !standalone && !group && !at.slug && !at.q);
+    // 목차 찾기 · 검색어가 있으면 대분류와 상관없이 전체에서
+    renderTree(findQ || at.q ? viewOf(null) : v, current);
     renderBody(v, current);
+    if (!standalone) setNavGroup(realGroup() ? group.id : '', group && group.sec ? group.sectionIds[0] : '');
     fitTree();
     revealActive();
   }

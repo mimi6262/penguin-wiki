@@ -5,77 +5,161 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>패치노트 — 펭귄서버 위키</title>
 <link rel="stylesheet" href="assets/css/site.css">
-<script>window.PW_ROOT = './';</script>
+<script>window.PW_ROOT = './'; /* 라이트 · 다크: 그리기 전에 정함 (ui.js setTheme) */ (function(){try{var t=localStorage.getItem('pw_theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
 </head>
 <body>
 <header id="site-header"></header>
 <script src="assets/js/header-cache.js"></script>
 
 <main>
-  <div class="container narrow stack" style="gap: 22px">
-    <div class="row-between">
-      <div class="stack" style="gap: 12px">
-        <div class="page-title"><span class="seal" aria-hidden="true"></span><h1>패치노트</h1></div>
-        <span class="subtitle">서버 업데이트 소식</span>
-      </div>
-      <div style="display: flex; gap: 8px; align-items: center">
-        <a class="btn sm secondary" data-auth="editor" hidden href="admin/index.html#patch">패치노트 관리</a>
-      </div>
-    </div>
-    <div class="filter-row" id="filters"></div>
-    <div class="stack" id="list" style="gap: 16px"><div class="loading">불러오는 중입니다</div></div>
+  <div class="container pn-wrap" id="pn">
+    <div class="loading">불러오는 중입니다</div>
   </div>
 </main>
 
 <footer id="site-footer"></footer>
 
 <script type="module">
-  import { renderHeader, renderFooter, $, esc, fmtDate } from './assets/js/ui.js';
+  import { renderHeader, renderFooter, $, esc, safeColor } from './assets/js/ui.js';
   renderHeader('patch');
   renderFooter();
   import('./assets/js/views.js').then((m) => m.countView('_patch')).catch(() => {}); // 조회수 (관리 → 조회수)
+
+  // 패치노트: 목록(patch.html) → 하나 누르면 상세(patch.html?id=문서id). 상세는 왼쪽에 전체 목록, 오른쪽에 본문.
+  // 목록 · 상세를 오갈 때 페이지를 다시 불러오지 않고 주소만 바꿉니다(뒤로 가기 · 새로고침 · 주소 공유 됨).
+  const root = $('#pn');
   try {
     const { watchAuth } = await import('./assets/js/auth.js');
     const editor = await watchAuth();
     import('./assets/js/popups.js');
     const C = await import('./assets/js/content.js');
     const [cats, notes] = await Promise.all([C.listCategories(), C.listPatchNotes({ editorView: !!editor })]);
-    const list = $('#list'), filters = $('#filters');
-    let active = '';
+    let active = '';      // 분류 거르기 (목록 화면)
+    let at = new URL(location.href).searchParams.get('id') || '';
 
-    filters.innerHTML = `<button type="button" class="btn sm dark" data-cat="">전체</button>` +
-      cats.map((c) => `<button type="button" class="btn sm ghost" data-cat="${esc(c.name)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('');
-    filters.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-cat]'); if (!b) return;
-      active = b.dataset.cat;
-      filters.querySelectorAll('[data-cat]').forEach((x) => { x.className = `btn sm ${x === b ? 'dark' : 'ghost'}`; });
-      draw();
-    });
+    const catColor = (name) => safeColor(cats.find((c) => c.name === name)?.color);
+    const tags = (n) => (n.categories || []).map((name) => `<span class="pn-tag" style="--c:${catColor(name)}">${esc(name)}</span>`).join('')
+      + (n.status !== 'published' ? '<span class="tag gray">임시저장</span>' : n.scheduled ? '<span class="tag blue">예약 게시</span>' : '');
+    const dot = (d) => String(d || '').replaceAll('-', '.');
+    const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+    const longDate = (d) => { const [y, m, dd] = String(d || '').split('-').map(Number); if (!y) return ''; return `${y}.${String(m).padStart(2, '0')}.${String(dd).padStart(2, '0')} (${WEEK[new Date(y, m - 1, dd).getDay()]})`; };
+    const monthOf = (n) => { const [y, m] = String(n.date || '').split('-'); return y ? `${y}년 ${Number(m)}월` : '날짜 없음'; };
+    const href = (n) => `patch.html?id=${encodeURIComponent(n.id)}`;
+    // 카드에 보일 한 줄 요약: 본문의 ## 소제목들(첫 「…패치노트」 제목은 뺌), 없으면 첫 항목 · 문장
+    const plain = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+    function summary(n) {
+      const lines = String(n.body || '').replace(/\r/g, '').split('\n');
+      const heads = lines.map((l) => l.match(/^\s*#{1,4}\s+(.+)$/)?.[1]).filter(Boolean).map(plain).filter((h) => !/패치\s*노트/.test(h));
+      let t = heads.join(' · ');
+      if (!t) {
+        const first = lines.find((l) => l.trim() && !/^\s*\[[^\]]{1,40}\]\s*$/.test(l) && !/^\s*\|/.test(l) && !/^\s*#/.test(l));
+        t = plain((first || '').replace(/^\s*\[[^\]]{1,40}\]\s*/, '').replace(/^\s*(ㆍ|-|\*(?!\*)|•)\s*/, ''));
+      }
+      return t.length > 110 ? t.slice(0, 108) + '…' : t;
+    }
+    const byMonth = (list) => {
+      const out = [];
+      list.forEach((n) => { const m = monthOf(n); if (!out.length || out[out.length - 1][0] !== m) out.push([m, []]); out[out.length - 1][1].push(n); });
+      return out;
+    };
+    const editLink = editor ? '<a class="btn sm secondary" href="admin/index.html#patch">패치노트 관리</a>' : '';
+
+    // ---- 목록 ----
+    function drawList() {
+      document.title = '패치노트 — 펭귄서버 위키';
+      const shown = notes.filter((n) => !active || (n.categories || []).includes(active));
+      const usedCats = cats.filter((c) => notes.some((n) => (n.categories || []).includes(c.name)));
+      root.className = 'container pn-wrap';
+      root.innerHTML = `
+        <div class="pn-intro">
+          <div>
+            <span class="pn-kicker">업데이트 기록</span>
+            <h1>패치노트</h1>
+            <p>펭귄서버가 바뀐 기록을 날짜별로 모았어요.</p>
+          </div>
+          ${editLink}
+        </div>
+        <div class="pn-filters" role="group" aria-label="분류로 거르기">
+          <button type="button" class="pn-chip${active ? '' : ' on'}" data-cat="" aria-pressed="${!active}">전체</button>
+          ${usedCats.map((c) => `<button type="button" class="pn-chip${active === c.name ? ' on' : ''}" data-cat="${esc(c.name)}" aria-pressed="${active === c.name}"><span class="dot" style="background:${safeColor(c.color)}"></span>${esc(c.name)}</button>`).join('')}
+        </div>
+        ${shown.length ? byMonth(shown).map(([m, list]) => `
+          <section class="pn-month-row">
+            <h2 class="pn-month-label">${esc(m)}</h2>
+            <div class="pn-cards">
+              ${list.map((n) => `
+                <a class="pn-item${n.status !== 'published' || n.scheduled ? ' draft' : ''}" href="${href(n)}">
+                  <span class="pn-item-meta"><time datetime="${esc(n.date)}">${dot(n.date)}</time>${tags(n)}</span>
+                  <span class="pn-item-title">${esc(C.patchTitle(n))}</span>
+                  ${summary(n) ? `<span class="pn-item-sum">${esc(summary(n))}</span>` : ''}
+                </a>`).join('')}
+            </div>
+          </section>`).join('') : '<div class="notice-box">아직 등록된 패치노트가 없습니다.</div>'}`;
+    }
+
+    // ---- 상세: 왼쪽 목록 + 본문 ----
+    function drawNote(n) {
+      document.title = `${C.patchTitle(n)} — 펭귄서버 위키`;
+      const i = notes.indexOf(n);
+      const newer = notes[i - 1], older = notes[i + 1];
+      root.className = 'container pn-wrap pn-detail';
+      root.innerHTML = `
+        <aside class="pn-side" aria-label="패치노트 목록">
+          <a class="pn-back" href="patch.html">← 전체 목록</a>
+          <nav class="pn-side-list">
+            ${byMonth(notes).map(([m, list]) => `
+              <details class="pn-side-grp"${list.includes(n) ? ' open' : ''}>
+                <summary><span>${esc(m)}</span></summary>
+                ${list.map((x) => `<a href="${href(x)}"${x === n ? ' aria-current="page"' : ''}><time>${dot(x.date).slice(5)}</time><span>${esc(C.patchTitle(x))}</span></a>`).join('')}
+              </details>`).join('')}
+          </nav>
+        </aside>
+        <article class="pn-article">
+          <nav class="breadcrumb" aria-label="현재 위치"><a href="patch.html">패치노트</a><span aria-hidden="true">›</span><span class="cur">${esc(monthOf(n))}</span></nav>
+          <header class="pn-article-head">
+            <h1>${esc(C.patchTitle(n))}</h1>
+            <div class="pn-item-meta"><time datetime="${esc(n.date)}">${longDate(n.date)}</time>${tags(n)}</div>
+            ${editLink}
+          </header>
+          <div class="card plain pn-body pn-article-body${n.status !== 'published' || n.scheduled ? ' draft' : ''}">${C.renderPatchBody(n.body, cats)}</div>
+          <nav class="page-nav pn-pager" aria-label="다른 패치노트">
+            ${older ? `<a class="prev" href="${href(older)}"><span class="k">이전 패치노트</span><span>${esc(C.patchTitle(older))}</span></a>` : '<span></span>'}
+            ${newer ? `<a class="next" href="${href(newer)}"><span class="k">다음 패치노트</span><span>${esc(C.patchTitle(newer))}</span></a>` : ''}
+          </nav>
+        </article>`;
+      // 월별로 접힌 목록 — 지금 글이 든 달만 펼침. 왼쪽 목록이 길면 지금 글이 보이게 (목록 칸만 스크롤)
+      const side = root.querySelector('.pn-side-list'), cur = side?.querySelector('[aria-current]');
+      if (side && cur && side.scrollHeight > side.clientHeight) side.scrollTop = cur.offsetTop - side.clientHeight / 2;
+    }
 
     function draw() {
-      const shown = notes.filter((n) => !active || (n.categories || []).includes(active));
-      if (!shown.length) { list.innerHTML = '<div class="notice-box">아직 등록된 패치노트가 없습니다.</div>'; return; }
-      let lastMonth = '';
-      list.innerHTML = shown.map((n) => {
-        const month = (n.date || '').slice(0, 7);
-        const sep = month !== lastMonth ? `<div class="pn-month">${month.replace('-', '년 ')}월</div>` : '';
-        lastMonth = month;
-        const [y, m, d] = (n.date || '').split('-');
-        return `${sep}
-          <article class="card plain pn-card${n.status !== 'published' || n.scheduled ? ' draft' : ''}">
-            <header class="pn-head">
-              <div class="pn-badges">${(n.categories || []).map((name) => { const c = cats.find((x) => x.name === name); return `<span class="tag fill" style="background:${c ? esc(c.color) : '#5F5E5A'};border-color:${c ? esc(c.color) : '#5F5E5A'}">${esc(name)}</span>`; }).join('')}${n.status !== 'published' ? '<span class="tag gray">임시저장</span>' : n.scheduled ? '<span class="tag blue">예약 게시 · 유저에게는 해당 날짜부터 보임</span>' : ''}</div>
-              <h2>${esc(C.patchTitle(n))}</h2>
-              <time datetime="${esc(n.date)}">${y}년 ${Number(m)}월 ${Number(d)}일</time>
-            </header>
-            <div class="pn-body">${C.renderPatchBody(n.body, cats)}</div>
-          </article>`;
-      }).join('');
+      const n = at && notes.find((x) => x.id === at);
+      if (at && !n) {
+        root.className = 'container pn-wrap';
+        root.innerHTML = '<div class="notice-box">찾는 패치노트가 없어요. 지워졌거나 아직 공개되지 않은 글입니다. <a href="patch.html">전체 목록 보기</a></div>';
+        return;
+      }
+      n ? drawNote(n) : drawList();
     }
+    const go = (url, push) => {
+      at = new URL(url, location.href).searchParams.get('id') || '';
+      if (push) history.pushState(null, '', url);
+      draw();
+      if (push) scrollTo(0, 0);
+    };
+    root.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-cat]');
+      if (chip) { active = chip.dataset.cat; return drawList(); }
+      const a = e.target.closest('a[href^="patch.html"]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      go(a.getAttribute('href'), true);
+    });
+    addEventListener('popstate', () => go(location.href, false));
     draw();
   } catch (e) {
     console.warn(e);
-    $('#list').innerHTML = '<div class="notice-box">패치노트를 불러오지 못했습니다.</div>';
+    root.innerHTML = '<div class="notice-box">패치노트를 불러오지 못했습니다.</div>';
   }
 </script>
 </body>
