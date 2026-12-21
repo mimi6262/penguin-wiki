@@ -154,7 +154,7 @@ export async function saveCommand(id, data, by) {
 export async function deleteCommand(id) { await deleteDoc(doc(db, 'commands', id)); }
 
 // ---------- 팝업 설정 ----------
-// popups/minelist: { enabled, url, text, windows: [{ start, end, text }] }  — 하루 여러 시간대 (최대 4)
+// popups/minelist: { enabled, url(마인리스트), mbUrl(마인보드, 저장 전이면 기본 주소), text, windows: [{ start, end, text }] }  — 하루 여러 시간대 (최대 4)
 export const DEFAULT_ML_WINDOWS = [
   { start: '23:30', end: '23:59', text: '오늘 추천, 아직 안 하셨다면 자정 전에 부탁드려요' },
   { start: '00:00', end: '00:30', text: '날짜가 바뀌어 추천이 다시 가능해요' },
