@@ -419,8 +419,8 @@ main { flex-grow: 1; }
 .prose td { padding: 10px 14px; border-bottom: 1px solid var(--line-faint); }
 .prose tr:last-child td { border-bottom: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
-.prose .cmd { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.prose .cmd:hover { border-color: var(--wood); }
+.prose .cmd { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--mint-wash); color: var(--accent); font-size: .92em; line-height: 1.6; text-decoration: none; }
+.prose .cmd:hover { border-color: var(--accent); }
 .prose .cmd svg { width: 12px; height: 12px; }
 
 /* ---------- 관리 ---------- */
@@ -2143,3 +2143,67 @@ html[data-theme="dark"] .tag.fill { color: #fff; }
 .tree .sec .cnt { display: none; } /* 목차에 문서 수는 보이지 않게 */
 /* 서버 추천 단추 두 개 (홈 「서버 추천」 칸 · 추천 알림) */
 .vote-btns { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+
+/* ---------- 그림 블록 (wiki-blocks.js) ---------- */
+.wb-facts, .wb-cards, .wb-warns, .wb-oxs { display: grid; gap: 12px; margin: 0 0 18px; }
+.wb-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.wb-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); }
+.wb-warns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.wb-oxs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; }
+.wb-facts:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(clamp(22%, (640px - 100%) * 1000, 47%), 1fr)); } /* 네 칸이면 넓을 때 4칸, 좁을 때 2칸씩 */
+.wb-facts, .wb-cards, .wb-warns, .wb-oxs, .wb-figure, .wb-more { word-break: keep-all; overflow-wrap: break-word; }
+.prose .wb-facts p, .prose .wb-cards p, .prose .wb-warns p { margin: 0; }
+.wb-ico { display: inline-flex; flex-shrink: 0; }
+.wb-ico svg { width: 40px; height: 40px; }
+.wb-scene { display: block; width: 100%; height: auto; }
+.wb-fact { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); line-height: 1.35; }
+.wb-fact span { display: block; font-size: 13px; color: var(--label); }
+.wb-fact .wb-ico { display: inline-flex; }
+.wb-fact b { font-size: 19px; font-weight: 400; color: var(--ink); }
+.wb-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); text-align: center; }
+.wb-pic { padding: 14px 18px 6px; background: var(--mint-wash); }
+.wb-card .wb-pic > * { display: block; max-width: 230px; margin: 0 auto; }
+.wb-card .wb-pic .wb-ico { width: 72px; padding-bottom: 8px; }
+.wb-card .wb-pic .wb-ico svg { width: 72px; height: 72px; }
+.wb-body { display: flex; flex-direction: column; flex-grow: 1; gap: 8px; padding: 16px 14px 18px; font-size: 15px; line-height: 1.6; }
+.wb-title { font-size: 18px; line-height: 1.35; color: var(--wood-dark); }
+.wb-body p:has(> .cmd:only-child) { margin-top: auto; padding-top: 6px; }
+.prose .wb-body .cmd, .prose .wb-in p > .cmd { min-height: 44px; padding: 6px 14px; border-radius: 10px; box-shadow: var(--paper-shadow); }
+.wb-warn { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--gold); border-radius: 16px; background: var(--gold-wash); font-size: 15px; line-height: 1.55; }
+.wb-warn .wb-title { margin-bottom: 4px; font-size: 17px; }
+.wb-figure { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin: 0 0 18px; padding: 18px; border-radius: 16px; background: var(--mint-wash); }
+.wb-figure .wb-pic { flex: 3 1 260px; padding: 0; }
+.wb-keys { display: flex; flex: 2 1 210px; flex-direction: column; gap: 10px; }
+.wb-key { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.5; }
+.wb-swatch { flex-shrink: 0; width: 20px; height: 20px; border: 2px solid; border-radius: 5px; }
+.wb-swatch.own { background: #a9d98f; border-color: #7fb466; }
+.wb-swatch.next { background: #ffe08a; border-color: #e0a63e; }
+.wb-swatch.no { background: #e3e9ee; border-color: #a9b8c4; }
+.wb-swatch.other { background: #f6bfa4; border-color: #dc8f6c; }
+.wb-ox { flex-shrink: 0; width: 26px; height: 26px; }
+.wb-ox.yes { color: #2c7a4b; }
+.wb-ox.no { color: #c2483b; }
+.wb-more { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.wb-more summary { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px; font-size: 16.5px; line-height: 1.4; cursor: pointer; list-style: none; }
+.wb-more summary::-webkit-details-marker { display: none; }
+.wb-more summary::after { content: ""; flex-shrink: 0; width: 8px; height: 8px; margin: 0 4px 4px auto; border-right: 3px solid var(--label); border-bottom: 3px solid var(--label); transform: rotate(45deg); }
+.wb-more[open] summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
+.wb-more .wb-ico svg { width: 34px; height: 34px; }
+.wb-in { padding: 4px 18px 8px; font-size: 15px; line-height: 1.75; }
+.prose .wb-in p > .cmd { margin: 0 6px 6px 0; }
+.wb-go { text-align: center; }
+html[data-theme="dark"] .wb-ox.yes { color: #7fd09c; }
+html[data-theme="dark"] .wb-ox.no { color: #f09a8f; }
+/* 문서의 명령어 단추에서 온 줄 */
+.table .tr.cmd-hit { background: var(--gold-wash); box-shadow: inset 0 0 0 3px var(--gold); }
+/* 휴대폰: 설명이 옆으로 잘리지 않게 명령어 · 복사 단추 아래에 설명을 한 줄로 */
+@media (max-width: 760px) {
+  #list.cmd-list { --tmin: 0px !important; }
+  #list.cmd-list .thead { display: none; }
+  #list.cmd-list .tr { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 10px; min-width: 0; padding: 12px 14px; }
+  #list.cmd-list .tr > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  #list.cmd-list .tr > :nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  #list.cmd-list .tr > :nth-child(3):empty { display: none; }
+  #list.cmd-list .tr > :nth-child(4) { grid-column: 2; grid-row: 1; }
+  #list.cmd-list .cmd-chip { white-space: normal; }
+}
