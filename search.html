@@ -29,6 +29,7 @@
 <footer id="site-footer"></footer>
 
 <script type="module">
+  import { stripBlocks } from './assets/js/wiki-blocks.js';
   import { renderHeader, renderFooter, $, esc, param } from './assets/js/ui.js';
   renderHeader('');
   renderFooter();
@@ -48,7 +49,7 @@
       P.listPages({ editorView: !!editor }), P.listSections(), C.listCommands().catch(() => []), C.listPatchNotes({ editorView: !!editor }).catch(() => []), C.listEvents().catch(() => []),
     ]);
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const plain = (md) => (md || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`\[\]()!|-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const plain = (md) => stripBlocks(md).replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`\[\]()!|-]+/g, ' ').replace(/\s+/g, ' ').trim();
     const score = (title, body) => {
       const t = (title || '').toLowerCase(), b = (body || '').toLowerCase();
       let s = 0;
@@ -67,7 +68,7 @@
 
     const groups = [
       { title: '컨텐츠 문서', items: pages.map((p) => ({ s: score(p.title, plain(p.markdown)), html: `<a class="sr-item" href="guide.html?p=${encodeURIComponent(p.id)}&hl=${encodeURIComponent(q)}"><span class="sr-title">${mark(p.title)}${p.public === false ? ' <span class="tag gray">비공개</span>' : ''}</span><span class="sr-meta">${esc(secName(p.sectionId))}</span><span class="sr-snip">${snippet(p.markdown)}</span></a>` })) },
-      { title: '명령어', items: cmds.map((c) => ({ s: score(`${c.command} ${c.aliases || ''}`, c.desc), html: `<a class="sr-item" href="commands.html"><span class="sr-title"><code class="cmd-chip">${mark(c.command)}</code></span><span class="sr-meta">${esc(c.category || '')}${c.permission ? ` · ${esc(c.permission)}` : ''}</span><span class="sr-snip">${mark(c.desc || '')}</span></a>` })) },
+      { title: '명령어', items: cmds.map((c) => ({ s: score(`${c.command} ${c.aliases || ''}`, c.desc), html: `<a class="sr-item" href="commands.html?cmd=${encodeURIComponent(c.command)}"><span class="sr-title"><code class="cmd-chip">${mark(c.command)}</code></span><span class="sr-meta">${esc(c.category || '')}${c.permission ? ` · ${esc(c.permission)}` : ''}</span><span class="sr-snip">${mark(c.desc || '')}</span></a>` })) },
       { title: '패치노트', items: notes.map((n) => ({ s: score(C.patchTitle(n), n.body), html: `<a class="sr-item" href="patch.html?id=${encodeURIComponent(n.id)}"><span class="sr-title">${mark(C.patchTitle(n))}</span><span class="sr-meta">${esc(n.date || '')}</span><span class="sr-snip">${snippet(n.body)}</span></a>` })) },
       { title: '이벤트', items: events.map((ev) => ({ s: score(ev.name, ev.note), html: `<a class="sr-item" href="events.html"><span class="sr-title">${mark(ev.name)}</span><span class="sr-snip">${mark(ev.note || '')}</span></a>` })) },
     ].map((g) => ({ ...g, items: g.items.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 20) })).filter((g) => g.items.length);

@@ -16,6 +16,7 @@
     <nav class="breadcrumb" aria-label="현재 위치" style="margin: 0">
       <a href="index.html">홈</a><span aria-hidden="true">›</span><a href="guide.html">가이드</a><span aria-hidden="true">›</span><span class="cur">명령어</span>
     </nav>
+    <a class="btn sm secondary" id="back" href="guide.html" style="align-self: flex-start" hidden>← 보던 문서로 돌아가기</a>
     <div class="row-between">
       <div class="stack" style="gap: 12px">
         <div class="page-title"><span class="seal" aria-hidden="true"></span><h1>명령어</h1></div>
@@ -30,7 +31,7 @@
       </div>
     </div>
     <div class="filter-row" id="tabs" style="padding-bottom: 16px; border-bottom: 1px solid var(--line)"></div>
-    <div class="card plain table" id="list" style="--tmin: 640px"><div class="loading" style="padding: 20px">불러오는 중입니다</div></div>
+    <div class="card plain table cmd-list" id="list" style="--tmin: 640px"><div class="loading" style="padding: 20px">불러오는 중입니다</div></div>
     <div class="notice-box" id="note" hidden></div>
   </div>
 </main>
@@ -38,7 +39,7 @@
 <footer id="site-footer"></footer>
 
 <script type="module">
-  import { renderHeader, renderFooter, $, esc, copyText } from './assets/js/ui.js';
+  import { renderHeader, renderFooter, $, esc, param, copyText } from './assets/js/ui.js';
   renderHeader('commands');
   renderFooter();
   import('./assets/js/views.js').then((m) => m.countView('_commands')).catch(() => {}); // 조회수 (관리 → 조회수)
@@ -52,7 +53,37 @@
     const cmds = await C.listCommands();
     const cats = [...new Set(cmds.map((c) => c.category).filter(Boolean))];
     let active = '', q = '';
-    $('#tabs').innerHTML = `<button type="button" class="btn sm dark" data-cat="">전체</button>` + cats.map((c) => `<button type="button" class="btn sm ghost" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+    // 문서의 명령어 단추에서 왔으면(?cmd=/마을 확장) 그 분류를 열고 그 줄을 표시. ?cat=마을 은 분류만
+    const asked = param('cmd') || '';
+    const hit = asked ? findCommand(asked) : null;
+    active = hit ? hit.category || '' : cats.includes(param('cat')) ? param('cat') : '';
+    if (asked && !hit) { $('#note').textContent = `${asked} 는 아직 목록에 없는 명령어예요.`; $('#note').hidden = false; }
+    try {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname.endsWith('/guide.html')) { $('#back').href = from.href; $('#back').hidden = false; }
+    } catch { /* 바로 연 경우 */ }
+
+    // 낱말 단위로 가장 길게 맞는 명령어. [닉네임] · <마을명> 자리에는 아무 낱말이나 맞음 (「/전챗 안녕하세요!」 → 「/전챗 [내용]」)
+    function findCommand(text) {
+      const words = (s) => s.trim().match(/[<\[][^>\]]*[>\]]|\S+/g) || [];
+      const slot = (w) => /^[<\[]/.test(w);
+      const want = words(text);
+      let best = null, top = 0;
+      cmds.forEach((c) => [c.command, ...String(c.aliases || '').split(',')].filter((s) => s.trim()).forEach((name, k) => {
+        const have = words(name);
+        if (have[0] !== want[0]) return;
+        let score = 0;
+        for (let i = 0; i < Math.max(have.length, want.length); i++) {
+          if (have[i] && have[i] === want[i]) score += 10;
+          else if (have[i] && want[i] && (slot(have[i]) || slot(want[i]))) score += 5;
+          else score -= 1;
+        }
+        if (k) score -= 0.5; // 같은 점수면 별칭보다 원래 이름
+        if (score > top) { top = score; best = c; }
+      }));
+      return best;
+    }
+    $('#tabs').innerHTML = `<button type="button" class="btn sm ${active ? 'ghost' : 'dark'}" data-cat="">전체</button>` + cats.map((c) => `<button type="button" class="btn sm ${active === c ? 'dark' : 'ghost'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
     $('#tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-cat]'); if (!b) return;
       active = b.dataset.cat;
@@ -67,7 +98,7 @@
       if (!shown.length) { list.innerHTML = `<div class="empty">${cmds.length ? '검색 결과가 없습니다.' : '아직 등록된 명령어가 없습니다.'}</div>`; return; }
       list.innerHTML = `<div class="thead" style="grid-template-columns: 240px minmax(0,1fr) 110px 100px"><span>명령어</span><span>설명</span><span>권한</span><span></span></div>` +
         shown.map((c) => `
-          <div class="tr" style="grid-template-columns: 240px minmax(0,1fr) 110px 100px; min-height: 64px">
+          <div class="tr${c === hit ? ' cmd-hit' : ''}" style="grid-template-columns: 240px minmax(0,1fr) 110px 100px; min-height: 64px">
             <div class="stack" style="gap: 4px; align-items: flex-start">
               <code class="cmd-chip">${esc(c.command)}</code>
               ${c.aliases ? `<span style="font-size: 11px; color: var(--muted)">별칭 ${esc(c.aliases)}</span>` : ''}
@@ -85,6 +116,7 @@
       }
     });
     draw();
+    $('.cmd-hit')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   } catch (e) {
     console.warn(e);
     $('#list').innerHTML = '<div class="empty">명령어를 불러오지 못했습니다.</div>';

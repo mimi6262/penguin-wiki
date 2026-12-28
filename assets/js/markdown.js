@@ -1,14 +1,16 @@
 // 마크다운 렌더링 — marked + DOMPurify (CDN ESM)
 // 확장 문법
 //   > [!안내] 내용        → 안내 상자(callout). 라벨은 자유 (안내 / 주의 / 팁 ...)
-//   `/명령어`             → 클릭하면 복사되는 명령어 칩
+//   `/명령어`             → 누르면 명령어 페이지의 그 줄로 가는 단추
+//   :::카드 … :::         → 그림 블록 (wiki-blocks.js)
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js';
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.es.mjs';
-import { copyText, esc } from './ui.js';
+import { esc, ROOT } from './ui.js';
+import { takeBlocks } from './wiki-blocks.js';
 
 marked.setOptions({ gfm: true, breaks: true });
 
-const COPY_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const GO_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 
 function slugify(text, used) {
   let base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-') || 'section';
@@ -25,10 +27,13 @@ function transformCallouts(html) {
   });
 }
 
-// 인라인 코드가 / 로 시작하면 복사 칩으로
+// 인라인 코드가 / 로 시작하면 명령어 페이지로 가는 단추로 (설명 · 복사는 그 페이지에서)
+// 관리 화면(편집 미리보기 · 이력)에서는 쓰던 글을 두고 나가지 않도록 새 창으로
+const CMD_TARGET = location.pathname.includes('/admin/') ? ' target="_blank" rel="noopener"' : '';
+const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 function transformCommands(html) {
   return html.replace(/<code>(\/[^<]{1,80})<\/code>/g, (m, cmd) =>
-    `<code class="cmd" data-cmd="${cmd}" title="클릭하면 복사됩니다">${cmd}${COPY_ICON}</code>`);
+    `<a class="cmd" href="${ROOT}commands.html?cmd=${encodeURIComponent(unesc(cmd))}"${CMD_TARGET} title="명령어 설명 보기">${cmd}${GO_ICON}</a>`);
 }
 
 // 업로드 이미지: ![설명](img:문서ID) → Firestore images/{id} 의 data URL 로 나중에 채움 (resolveImages)
@@ -58,10 +63,12 @@ function fixTightBold(md) {
 }
 
 export function renderMarkdown(md) {
-  const raw = marked.parse(transformUploadedImages(fixTightBold(md)));
+  const ready = (s) => transformUploadedImages(fixTightBold(s));
+  const blocks = takeBlocks(md, { block: (s) => marked.parse(ready(s)), inline: (s) => marked.parseInline(ready(s)) });
+  const raw = blocks.restore(marked.parse(ready(blocks.text)));
   // 표는 감싸는 상자 안에서만 가로 스크롤 (표 자체는 본문 폭을 꽉 채움)
   const html = transformCommands(transformCallouts(raw)).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
-  const clean = DOMPurify.sanitize(html, { ADD_ATTR: ['data-cmd', 'data-pw-img', 'target'] });
+  const clean = DOMPurify.sanitize(html, { ADD_ATTR: ['data-pw-img', 'target'] });
   return labelTableCells(clean);
 }
 
@@ -302,6 +309,8 @@ export function highlightTerm(container, term) {
     const byName = [...container.querySelectorAll('table.ench tbody tr')].find((tr) => textMatches(tr.querySelector('.ench-name')?.textContent || '', q));
     const el = byName || [...container.querySelectorAll('tbody tr, li, p, h2, h3, h4, blockquote')].find((x) => norm(x.textContent).includes(q));
     if (!el) continue;
+    const folded = el.closest('details');
+    if (folded) folded.open = true;
     el.scrollIntoView({ block: 'center', behavior: 'instant' });
     el.classList.add('pw-hit');
     setTimeout(() => el.classList.remove('pw-hit'), 2600);
@@ -375,8 +384,3 @@ export async function resolveImages(container) {
     } else { img.classList.add('missing'); img.alt = img.alt || '이미지를 찾을 수 없습니다'; }
   }));
 }
-
-document.addEventListener('click', (e) => {
-  const chip = e.target.closest('code.cmd[data-cmd]');
-  if (chip) copyText(chip.getAttribute('data-cmd'));
-});
