@@ -1,11 +1,14 @@
 // 문서용 그림 블록 — 글을 짧게 쓰고 그림과 섞기 위한 문법 (쓰는 법: README 「그림 블록」)
 //   :::숫자 / :::카드 / :::조심 / :::오엑스 / :::그림 이름 / :::접기 (아이콘) 제목  …  :::
+//   :::아이템  - (참치) 참치 | 8,000원 | 작은 글  … :::  ← 아이템 그림 칸
 //   :::버튼 [글자](주소)  ← 한 줄짜리
-// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · O · X · 색 칸(초록 · 노랑 · 회색 · 주황)
+// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 색 칸(초록 · 노랑 · 회색 · 주황)
 import { esc, ROOT } from './ui.js';
 import { illustration, ICON_CHOICES } from './illustrations.js';
+import { ITEM_PICTURES } from './item-pictures.js';
 
 const ICONS = new Set(ICON_CHOICES.map(([key]) => key));
+const ITEMS = new Set(Object.values(ITEM_PICTURES).flat());
 
 // ---------- 장면 그림 (블록 땅) ----------
 const LAND = { // 윗면, 테두리, 왼쪽 옆면, 오른쪽 옆면
@@ -45,6 +48,7 @@ function picture(name) {
   if (SCENES[name]) return scene(SCENES[name]);
   if (OX[name]) return `<svg class="wb-ox ${name === 'O' ? 'yes' : 'no'}" role="img" aria-label="${OX[name][0]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="${OX[name][1]}"/></svg>`;
   if (SWATCH[name]) return `<span class="wb-swatch ${SWATCH[name]}"></span>`;
+  if (ITEMS.has(name)) return `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
   return ICONS.has(name) ? `<span class="wb-ico">${illustration(name)}</span>` : '';
 }
 // 「(이름) 글」 → [그림, 글]. 모르는 이름이면 괄호까지 글로 둠
@@ -70,6 +74,10 @@ const RENDER = {
   숫자: (arg, body, md) => `<div class="wb-facts">${listItems(body).map((t) => {
     const [pic, rest] = lead(t), [name, ...value] = rest.split('|');
     return `<div class="wb-fact">${pic}<div><span>${md.inline(name.trim())}</span><b>${md.inline(value.join('|').trim())}</b></div></div>`;
+  }).join('')}</div>`,
+  아이템: (arg, body, md) => `<div class="wb-items">${listItems(body).map((t) => {
+    const [pic, rest] = lead(t), [name, value = '', note = ''] = rest.split('|').map((x) => x.trim());
+    return `<div class="wb-it">${pic}<span class="n">${md.inline(name)}</span>${value ? `<b>${md.inline(value)}</b>` : ''}${note ? `<small>${md.inline(note)}</small>` : ''}</div>`;
   }).join('')}</div>`,
   카드: (arg, body, md) => `<div class="wb-cards">${cards(body).map((c) => {
     const [pic, title] = lead(c.title);
