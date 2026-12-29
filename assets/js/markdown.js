@@ -6,7 +6,7 @@
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js';
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.es.mjs';
 import { esc, ROOT } from './ui.js';
-import { takeBlocks } from './wiki-blocks.js';
+import { takeBlocks, itemNames } from './wiki-blocks.js';
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -35,6 +35,9 @@ function transformCommands(html) {
   return html.replace(/<code>(\/[^<]{1,80})<\/code>/g, (m, cmd) =>
     `<a class="cmd" href="${ROOT}commands.html?cmd=${encodeURIComponent(unesc(cmd))}"${CMD_TARGET} title="명령어 설명 보기">${cmd}${GO_ICON}</a>`);
 }
+
+// 코드(<pre> · <code>)와 태그 안은 그대로 두고 글자만 바꿈
+const outsideCode = (html, fn) => html.split(/(<pre[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>|<[^>]+>)/).map((s, i) => (i % 2 ? s : fn(s))).join('');
 
 // 업로드 이미지: ![설명](img:문서ID) → Firestore images/{id} 의 data URL 로 나중에 채움 (resolveImages)
 function transformUploadedImages(md) {
@@ -67,7 +70,7 @@ export function renderMarkdown(md) {
   const blocks = takeBlocks(md, { block: (s) => marked.parse(ready(s)), inline: (s) => marked.parseInline(ready(s)) });
   const raw = blocks.restore(marked.parse(ready(blocks.text)));
   // 표는 감싸는 상자 안에서만 가로 스크롤 (표 자체는 본문 폭을 꽉 채움)
-  const html = transformCommands(transformCallouts(raw)).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
+  const html = transformCommands(transformCallouts(outsideCode(raw, itemNames))).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
   const clean = DOMPurify.sanitize(html, { ADD_ATTR: ['data-pw-img', 'target'] });
   return labelTableCells(clean);
 }

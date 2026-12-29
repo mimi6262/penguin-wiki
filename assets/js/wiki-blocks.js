@@ -44,11 +44,14 @@ function scene({ w, h, tile, x: ox, y: oy, land, on, label }) {
 
 const SWATCH = { 초록: 'own', 노랑: 'next', 회색: 'no', 주황: 'other' };
 const OX = { O: ['가능', 'M5 12l5 5L20 7'], X: ['불가능', 'M6 6l12 12M18 6L6 18'] };
+const itemImage = (name) => `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
+// 글 · 표 안의 {참치} → 그림과 이름을 한 덩어리로 (줄이 바뀌어도 둘이 갈라지지 않음). 목록에 없는 이름은 그대로 둠
+export const itemNames = (text) => text.replace(/\{([^{}\n]{1,20})\}/g, (all, name) => (ITEMS.has(name.trim()) ? `<span class="wb-name">${itemImage(name.trim())}${esc(name.trim())}</span>` : all));
 function picture(name) {
   if (SCENES[name]) return scene(SCENES[name]);
   if (OX[name]) return `<svg class="wb-ox ${name === 'O' ? 'yes' : 'no'}" role="img" aria-label="${OX[name][0]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="${OX[name][1]}"/></svg>`;
   if (SWATCH[name]) return `<span class="wb-swatch ${SWATCH[name]}"></span>`;
-  if (ITEMS.has(name)) return `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
+  if (ITEMS.has(name)) return itemImage(name);
   return ICONS.has(name) ? `<span class="wb-ico">${illustration(name)}</span>` : '';
 }
 // 「(이름) 글」 → [그림, 글]. 모르는 이름이면 괄호까지 글로 둠
@@ -126,4 +129,5 @@ export const stripBlocks = (source) => (source || '')
   .replace(/^:::버튼.*$/gm, '')
   .replace(/^:::그림.*$/gm, '')
   .replace(/^:::[ \t]*\S*[ \t]*/gm, '')
+  .replace(/\{([^{}\n]{1,20})\}/g, (all, name) => (ITEMS.has(name.trim()) ? name.trim() : all))
   .replace(/^(\s*(?:[-*]|#{1,6})?\s*)\(([^()\n]{1,20})\)\s*/gm, (all, head, name) => (picture(name.trim()) ? head : all));
