@@ -1491,6 +1491,8 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
 @media (max-width:760px) {
   .prose th, .prose td { padding: 9px 10px; }
   .prose td:first-child .wb-name { margin-right: 0; }
+  /* 그림과 긴 이름이 첫 칸에 있는 3칸 표(스킬): 그림 아래에 이름 */
+  .prose table:has(tr > :nth-child(3)):not(:has(tr > :nth-child(4))) td:first-child img.pw-icon { display: block; margin: 0 0 4px; }
   .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)),
   .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tbody,
   .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr { display: block; }
