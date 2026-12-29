@@ -2226,6 +2226,47 @@ html[data-theme="dark"] .wb-range .dry { fill: #33424f; }
 .wb-go { text-align: center; }
 html[data-theme="dark"] .wb-ox.yes { color: #7fd09c; }
 html[data-theme="dark"] .wb-ox.no { color: #f09a8f; }
+/* 스킬 지도: 처음 스킬에서 두 길로 갈라지고 마지막 스킬에서 다시 만남 */
+.skill-map { --sm-l: #3f7fb4; --sm-r: #c9782f; --sm-line: #b9c9d6; margin: 0 0 22px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--cream); word-break: keep-all; }
+.sm-top, .sm-end { display: flex; justify-content: center; }
+.sm-pick { position: relative; padding: 9px 0; text-align: center; font-size: 14px; color: var(--label); }
+.sm-pick::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; height: 100%; border-left: 3px solid var(--sm-line); }
+.sm-pick { isolation: isolate; }
+.sm-pick span { padding: 2px 10px; background: var(--cream); }
+.sm-roads { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 18px 0; }
+/* 갈라지는 선과 모이는 선 */
+.sm-roads::before, .sm-roads::after { content: ""; position: absolute; left: calc(25% - 4px); right: calc(25% - 4px); height: 18px; border: 3px solid var(--sm-line); }
+.sm-roads::before { top: 0; border-bottom: 0; border-radius: 12px 12px 0 0; }
+.sm-roads::after { bottom: 0; border-top: 0; border-radius: 0 0 12px 12px; }
+.sm-end { position: relative; padding-top: 14px; }
+.sm-end::before { content: ""; position: absolute; left: 50%; top: 0; height: 14px; border-left: 3px solid var(--sm-line); }
+.sm-road { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+.sm-road::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; bottom: 0; border-left: 3px solid var(--sm-line); }
+.prose .skill-map a { text-decoration: none; }
+.sm-node, .sm-go { transition: transform .12s ease, border-color .12s ease; }
+.prose .sm-node { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font-size: 15px; line-height: 1.3; }
+.prose .sm-node img { flex-shrink: 0; width: 32px; height: 32px; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 4px; }
+.sm-top .sm-node, .sm-end .sm-node { min-width: 200px; justify-content: center; border-color: var(--gold); }
+.prose .sm-go { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; color: #fff; text-align: center; }
+.sm-go b { font-size: 18px; font-weight: 400; }
+.sm-go b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 4px 10px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: rotate(45deg); }
+.sm-go span { font-size: 14px; line-height: 1.45; }
+.sm-road.left .sm-go { background: #2f6d9f; }
+.sm-road.right .sm-go { background: #a85c1c; }
+.sm-road.left .sm-node:hover { border-color: var(--sm-l); }
+.sm-road.right .sm-node:hover { border-color: var(--sm-r); }
+.sm-node:hover, .sm-go:hover { transform: translateY(-2px); }
+.sm-node:focus-visible, .sm-go:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+html[data-theme="dark"] .skill-map { --sm-line: #46596a; }
+@media (max-width: 640px) {
+  .skill-map { padding: 14px 8px; }
+  .sm-roads { gap: 8px; }
+  .prose .sm-node { gap: 7px; padding: 6px 7px; font-size: 13.5px; }
+  .prose .sm-node img { width: 28px; height: 28px; }
+  .prose .sm-go { padding: 10px 8px; }
+  .sm-go span { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .sm-node, .sm-go { transition: none; } .sm-node:hover, .sm-go:hover { transform: none; } }
 /* 문서의 명령어 단추에서 온 줄 */
 .table .tr.cmd-hit { background: var(--gold-wash); box-shadow: inset 0 0 0 3px var(--gold); }
 /* 휴대폰: 설명이 옆으로 잘리지 않게 명령어 · 복사 단추 아래에 설명을 한 줄로 */
