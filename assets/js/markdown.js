@@ -9,6 +9,11 @@ import { esc, ROOT } from './ui.js';
 import { takeBlocks, itemNames } from './wiki-blocks.js';
 
 marked.setOptions({ gfm: true, breaks: true });
+// 취소선은 ~~글자~~ 만. 물결표 하나(1~3레벨은 …, 4~5레벨은 …)는 범위를 적을 때 쓰므로 글자 그대로 둠
+marked.use({ tokenizer: { del(src) {
+  const m = /^~~(?=\S)([\s\S]*?\S)~~/.exec(src);
+  return m ? { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) } : undefined;
+} } });
 
 const GO_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 
