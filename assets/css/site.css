@@ -1478,31 +1478,35 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
 .prose img.pw-inline:not([src]) { width: 24px; height: 24px; max-width: none; border: 1px dashed var(--line); border-radius: 4px; background: var(--cream); }
 /* 64px 이하 작은 그림(아이템 아이콘): 테두리·둥근 모서리 없이 또렷하게, 최대 32px */
 .prose img.pw-icon { border: 0; border-radius: 0; background: none; image-rendering: pixelated; max-height: 32px; width: auto; }
+/* 첫 칸에 그림만 있는 표(펫 도감): 줄이 길어지지 않게 작은 그림으로 */
+.prose td:first-child > img:only-child { display: block; width: auto; max-width: 72px; max-height: 72px; margin: 0; border: 0; }
 /* 아이콘과 바로 뒤 이름은 한 줄에 */
 .prose .pw-pair { white-space: nowrap; }
 
 /* ---------- 휴대폰 표 ---------- */
 /* 표는 본문 폭에 맞춘다(예전 min-width 480px 때문에 휴대폰에서 모든 표가 옆으로 넘쳤다).
    칸이 4개 이상인 표는 휴대폰에서 줄마다 카드로: 첫 칸이 카드 제목, 나머지는 「머리글 · 값」 (머리글은 markdown.js 가 data-label 로 붙임).
+   첫 칸이 아이템 이름({딸기})인 표는 이름이 짧아서 휴대폰에서도 표 그대로 둔다.
    :has 를 모르는 옛 브라우저는 예전처럼 표 상자 안에서 가로 스크롤. */
 @media (max-width:760px) {
   .prose th, .prose td { padding: 9px 10px; }
-  .prose table:has(tr > :nth-child(4)),
-  .prose table:has(tr > :nth-child(4)) tbody,
-  .prose table:has(tr > :nth-child(4)) tr { display: block; }
-  .prose table:has(tr > :nth-child(4)) thead { display: none; }
-  .prose table:has(tr > :nth-child(4)) tr { padding: 12px 14px; border-bottom: 1px solid var(--line-faint); }
-  .prose table:has(tr > :nth-child(4)) tr:last-child { border-bottom: 0; }
-  .prose table:has(tr > :nth-child(4)) td { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: baseline; padding: 2px 0; border: 0; }
-  .prose table:has(tr > :nth-child(4)) td::before { content: attr(data-label); color: var(--label); font-size: 12px; }
-  .prose table:has(tr > :nth-child(4)) td:first-child { display: block; padding: 0 0 6px; font-size: 15px; color: var(--wood-dark); }
-  .prose table:has(tr > :nth-child(4)) td:first-child::before { content: none; }
+  .prose td:first-child .wb-name { margin-right: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)),
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tbody,
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr { display: block; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) thead { display: none; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr { padding: 12px 14px; border-bottom: 1px solid var(--line-faint); }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr:last-child { border-bottom: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: baseline; padding: 2px 0; border: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td::before { content: attr(data-label); color: var(--label); font-size: 12px; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td:first-child { display: block; padding: 0 0 6px; font-size: 15px; color: var(--wood-dark); }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td:first-child::before { content: none; }
   /* 아이템 이름 칸({참치})이 있는 표: 윗줄에 등급 · 조건 · 값, 아랫줄에 그림과 이름 */
-  .prose table:has(tr > :nth-child(4)):has(.wb-name) tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .prose table:has(tr > :nth-child(4)):has(.wb-name) td { display: block; padding: 0; }
-  .prose table:has(tr > :nth-child(4)):has(.wb-name) td::before { content: none; }
-  .prose table:has(tr > :nth-child(4)):has(.wb-name) td:is([align="right"], [style*="right"]) { order: 1; margin-left: auto; }
-  .prose table:has(tr > :nth-child(4)):has(.wb-name) td:has(.wb-name) { order: 2; flex-basis: 100%; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td { display: block; padding: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td::before { content: none; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td:is([align="right"], [style*="right"]) { order: 1; margin-left: auto; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td:has(.wb-name) { order: 2; flex-basis: 100%; }
 }
 
 /* ---------- 홈 실시간 서버 상태 ---------- */
