@@ -90,7 +90,8 @@ function labelTableCells(html) {
     t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
     t.querySelectorAll('td').forEach(levelChips);
     if ((heads.includes('인챈트') || heads.includes('인첸트')) && ['적용 장비', '최대 레벨'].every((h) => heads.includes(h))) enchantTable(t, heads);
-    else if (heads[0] === '가져갈 것' && heads[3] === '의뢰 이름') t.classList.add('quests'); // 휴대폰에서 두 줄로 (site.css)
+    else if (['가져갈 것', '할 일'].includes(heads[0]) && ['의뢰 이름', '퀘스트'].includes(heads.at(-1))) t.classList.add('quests'); // 휴대폰에서 두 줄로 (site.css)
+    else if (heads.length > 4 && [...t.querySelectorAll('tbody td:not(:first-child)')].every((td) => /^[\d.,%]+$/.test(td.textContent.trim()))) t.classList.add('nums'); // 휴대폰에서도 표 그대로
     else if (heads.length === 2 && heads[0] === '장비' && /인첸트|인챈트/.test(heads[1])) poolTable(t);
   });
   return tpl.innerHTML;
