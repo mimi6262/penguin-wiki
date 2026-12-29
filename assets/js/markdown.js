@@ -84,7 +84,7 @@ function labelTableCells(html) {
     const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
     t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
     t.querySelectorAll('td').forEach(levelChips);
-    if (['인첸트', '적용 장비', '최대 레벨'].every((h) => heads.includes(h))) enchantTable(t, heads);
+    if ((heads.includes('인챈트') || heads.includes('인첸트')) && ['적용 장비', '최대 레벨'].every((h) => heads.includes(h))) enchantTable(t, heads);
     else if (heads.length === 2 && heads[0] === '장비' && /인첸트|인챈트/.test(heads[1])) poolTable(t);
   });
   return tpl.innerHTML;
@@ -118,7 +118,7 @@ function levelChips(td) {
   td.append(list);
 }
 
-// 인첸트 표: 장비를 이름 아래 태그로 합치고, 최대 레벨은 배지로, 바로 위 제목(🔵 엘리트 …)의 등급 색을 입힘
+// 인챈트 표: 장비를 이름 아래 태그로 합치고, 최대 레벨은 배지로, 바로 위 제목(🔵 엘리트 …)의 등급 색을 입힘
 function enchantTable(t, heads) {
   const eq = heads.indexOf('적용 장비');
   const mx = heads.indexOf('최대 레벨');
@@ -132,7 +132,7 @@ function enchantTable(t, heads) {
     const first = cells[0], eqCell = cells[eq], mxCell = cells[mx];
     if (!eqCell || !first) return;
     if (tr.parentElement.tagName === 'THEAD') {
-      first.textContent = '인첸트 · 장비';
+      first.textContent = '인챈트 · 장비';
       if (mxCell) mxCell.textContent = '최대';
     } else {
       const name = document.createElement('div');
@@ -154,7 +154,7 @@ function enchantTable(t, heads) {
   });
 }
 
-// 바닐라 「장비 | 후보 인첸트」 표: 장비 이름은 크게, 후보 인첸트는 하나씩 칩으로
+// 바닐라 「장비 | 후보 인챈트」 표: 장비 이름은 크게, 후보 인챈트는 하나씩 칩으로
 function poolTable(t) {
   t.classList.add('ench', 'ench-pool');
   t.querySelectorAll('tbody tr').forEach((tr) => {
@@ -202,10 +202,10 @@ function textMatches(text, q) {
   return t.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && chosung(t).includes(q));
 }
 
-// 인첸트 표가 있는 문서: 첫 표 위에 찾기 칸 — 이름 · 장비로 줄을 걸러 냄 (맞는 줄이 없는 표는 제목과 함께 숨김)
-// 등급별 커스텀 인첸트 표면 찾기 칸 아래에 「장비별 등급」 칩: 장비마다 어느 등급에 몇 개 있는지 보여 주고, 누르면 그 장비로 거름
+// 인챈트 표가 있는 문서: 첫 표 위에 찾기 칸 — 이름 · 장비로 줄을 걸러 냄 (맞는 줄이 없는 표는 제목과 함께 숨김)
+// 등급별 커스텀 인챈트 표면 찾기 칸 아래에 「장비별 등급」 칩: 장비마다 어느 등급에 몇 개 있는지 보여 주고, 누르면 그 장비로 거름
 const TIERS = [['elite', '엘리트'], ['unique', '유니크'], ['legend', '레전더리']];
-// 「방어구」 태그는 네 부위 모두에 붙는 인첸트 — 장비별로 셀 때는 부위마다 하나씩 셈
+// 「방어구」 태그는 네 부위 모두에 붙는 인챈트 — 장비별로 셀 때는 부위마다 하나씩 셈
 const EQUIP_GROUP = { 방어구: ['투구', '흉갑', '각반', '부츠'] };
 function enchantFilter(container) {
   const tables = [...container.querySelectorAll('table.ench')];
@@ -228,12 +228,12 @@ function enchantFilter(container) {
   const box = document.createElement('div');
   box.className = 'ench-filter';
   box.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
-    + `<input type="search" placeholder="${pool ? '장비 · 인첸트 찾기 (초성 OK: ㅎㅇ)' : '인첸트 · 장비 찾기 (초성 OK: ㄴㄹ)'}" aria-label="인첸트 찾기" autocomplete="off" enterkeyhint="search">`
+    + `<input type="search" placeholder="${pool ? '장비 · 인챈트 찾기 (초성 OK: ㅎㅇ)' : '인챈트 · 장비 찾기 (초성 OK: ㄴㄹ)'}" aria-label="인챈트 찾기" autocomplete="off" enterkeyhint="search">`
     + '<span class="ench-count" aria-live="polite"></span>';
   const first = groups[0];
   (first.head || first.wrap).before(box);
   const input = box.querySelector('input'), count = box.querySelector('.ench-count');
-  const empty = Object.assign(document.createElement('p'), { className: 'ench-empty', textContent: '찾는 인첸트가 없어요. 이름을 조금만 써 보세요.', hidden: true });
+  const empty = Object.assign(document.createElement('p'), { className: 'ench-empty', textContent: '찾는 인챈트가 없어요. 이름을 조금만 써 보세요.', hidden: true });
 
   // 장비별 등급 칩
   let equipSel = '';
@@ -305,7 +305,7 @@ function enchantFilter(container) {
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { input.value = ''; run(); } });
 }
 
-// 검색 결과에서 들어왔을 때: 검색어가 들어간 줄(인첸트 이름 먼저)로 스크롤하고 잠깐 강조
+// 검색 결과에서 들어왔을 때: 검색어가 들어간 줄(인챈트 이름 먼저)로 스크롤하고 잠깐 강조
 export function highlightTerm(container, term) {
   const words = [term, ...term.split(/\s+/)].map(norm).filter(Boolean);
   for (const q of words) {
