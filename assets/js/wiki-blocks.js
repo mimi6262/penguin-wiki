@@ -1,6 +1,7 @@
 // 문서용 그림 블록 — 글을 짧게 쓰고 그림과 섞기 위한 문법 (쓰는 법: README 「그림 블록」)
 //   :::숫자 / :::카드 / :::조심 / :::오엑스 / :::그림 이름 / :::접기 (아이콘) 제목  …  :::
 //   :::아이템  - (참치) 참치 | 8,000원 | 작은 글  … :::  ← 아이템 그림 칸
+//   :::스킬지도  - 왼쪽 | 설명  - 오른쪽 | 설명  :::  ← 두 갈래 스킬 지도 (스킬은 아래 표에서 읽음, markdown.js skillMap)
 //   :::버튼 [글자](주소)  ← 한 줄짜리
 // 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 범위(범위 5x7 · 범위 2 · 범위 마름모 1) · 색 칸(초록 · 노랑 · 회색 · 주황 · 파랑)
 import { esc, ROOT } from './ui.js';
@@ -111,6 +112,10 @@ const RENDER = {
   }).join('')}</div>`,
   오엑스: (arg, body, md) => `<div class="wb-oxs">${keyLines(body, md)}</div>`,
   그림: (arg, body, md) => `<div class="wb-figure"><div class="wb-pic">${picture(arg)}</div><div class="wb-keys">${keyLines(body, md)}</div></div>`,
+  스킬지도: (arg, body, md) => `<div class="skill-map">${listItems(body).map((t) => {
+    const [side, ...note] = t.split('|');
+    return `<p class="${side.trim() === '왼쪽' ? 'left' : 'right'}">${md.inline(note.join('|').trim())}</p>`;
+  }).join('')}</div>`,
   접기: (arg, body, md) => {
     const [pic, title] = lead(arg);
     return `<details class="wb-more"><summary>${pic}<span>${md.inline(title)}</span></summary><div class="wb-in">${md.block(body)}</div></details>`;

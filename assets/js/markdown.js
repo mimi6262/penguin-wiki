@@ -186,9 +186,68 @@ export function decorate(container) {
     a.target = '_blank';
     a.rel = 'noopener';
   });
+  container.querySelectorAll('.skill-map').forEach((box) => skillMap(box, container));
   resolveImages(container);
   enchantFilter(container);
   return toc;
+}
+
+// 스킬 지도(:::스킬지도): 「처음 배우는 스킬」 · 「왼쪽 길」 · 「오른쪽 길」 표와 「마지막 스킬: 이름」 제목을 읽어 두 갈래 지도로 그림
+// 길 단추나 스킬을 누르면 그 설명이 있는 자리로 내려감. 제목이 하나라도 없으면 지도를 그리지 않음
+function skillMap(box, container) {
+  const heads = [...container.querySelectorAll('h2')];
+  const find = (text) => heads.find((h) => h.textContent.trim().startsWith(text));
+  const [first, left, right, last] = ['처음 배우는 스킬', '왼쪽 길', '오른쪽 길', '마지막 스킬'].map(find);
+  if (!first || !left || !right || !last) { box.remove(); return; }
+  const until = (h, sel) => { // 다음 큰 제목 전까지에서 찾기
+    for (let el = h.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) {
+      const hit = el.matches(sel) ? el : el.querySelector(sel);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const node = (target, name, img) => {
+    const a = document.createElement('a');
+    a.className = 'sm-node';
+    a.href = `#${target.id}`;
+    if (img) { const pic = img.cloneNode(); pic.alt = ''; pic.className = 'pw-inline'; a.append(pic); }
+    a.append(Object.assign(document.createElement('span'), { textContent: name }));
+    return a;
+  };
+  const nodes = (h, key) => [...(until(h, 'table')?.querySelectorAll('tbody tr') || [])].map((tr, i) => {
+    tr.id = `skill-${key}-${i + 1}`;
+    return node(tr, tr.children[0].textContent.trim(), tr.querySelector('img'));
+  });
+  const road = (h, key, name) => {
+    const col = document.createElement('div');
+    col.className = `sm-road ${key}`;
+    const go = document.createElement('a');
+    go.className = 'sm-go';
+    go.href = `#${h.id}`;
+    go.innerHTML = `<b>${name}</b>`;
+    const note = box.querySelector(`p.${key}`);
+    if (note) go.append(Object.assign(document.createElement('span'), { textContent: note.textContent }));
+    col.append(go, ...nodes(h, key));
+    return col;
+  };
+  const top = Object.assign(document.createElement('div'), { className: 'sm-top' });
+  top.append(...nodes(first, 'first'));
+  const pick = Object.assign(document.createElement('div'), { className: 'sm-pick', innerHTML: '<span>한 길만 고를 수 있어요</span>' });
+  const roads = Object.assign(document.createElement('div'), { className: 'sm-roads' });
+  roads.append(road(left, 'left', '왼쪽 길'), road(right, 'right', '오른쪽 길'));
+  const end = Object.assign(document.createElement('div'), { className: 'sm-end' });
+  end.append(node(last, last.textContent.replace(/^마지막 스킬\s*:?\s*/, '').trim(), until(last, 'img[data-pw-img]')));
+  box.replaceChildren(top, pick, roads, end);
+  box.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    const to = a && document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!to || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    history.replaceState(history.state, '', a.hash);
+    to.scrollIntoView({ block: to.tagName === 'TR' ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    to.classList.add('pw-hit');
+    setTimeout(() => to.classList.remove('pw-hit'), 2600);
+  });
 }
 
 // ---- 이름 찾기 (띄어쓰기 · 대소문자 무시, 「ㄴㄹ」 처럼 초성만 써도 됨) ----
