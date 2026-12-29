@@ -2,7 +2,7 @@
 //   :::숫자 / :::카드 / :::조심 / :::오엑스 / :::그림 이름 / :::접기 (아이콘) 제목  …  :::
 //   :::아이템  - (참치) 참치 | 8,000원 | 작은 글  … :::  ← 아이템 그림 칸
 //   :::버튼 [글자](주소)  ← 한 줄짜리
-// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 색 칸(초록 · 노랑 · 회색 · 주황)
+// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 범위(범위 5x7 · 범위 2 · 범위 마름모 1) · 색 칸(초록 · 노랑 · 회색 · 주황 · 파랑)
 import { esc, ROOT } from './ui.js';
 import { illustration, ICON_CHOICES } from './illustrations.js';
 import { ITEM_PICTURES } from './item-pictures.js';
@@ -42,13 +42,32 @@ function scene({ w, h, tile, x: ox, y: oy, land, on, label }) {
   return `<svg class="wb-scene" role="img" aria-label="${esc(label)}" viewBox="0 0 ${w} ${h}">${ground}${things}</svg>`;
 }
 
-const SWATCH = { 초록: 'own', 노랑: 'next', 회색: 'no', 주황: 'other' };
+const SWATCH = { 초록: 'own', 노랑: 'next', 회색: 'no', 주황: 'other', 파랑: 'wet' };
 const OX = { O: ['가능', 'M5 12l5 5L20 7'], X: ['불가능', 'M6 6l12 12M18 6L6 18'] };
 const itemImage = (name) => `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
 // 글 · 표 안의 {참치} → 그림과 이름을 한 덩어리로 (줄이 바뀌어도 둘이 갈라지지 않음). 목록에 없는 이름은 그대로 둠
 export const itemNames = (text) => text.replace(/\{([^{}\n]{1,20})\}/g, (all, name) => (ITEMS.has(name.trim()) ? `<span class="wb-name">${itemImage(name.trim())}${esc(name.trim())}</span>` : all));
+// 「범위 5x7」 = 5×7칸, 「범위 2」 = 가운데에서 2블록씩(정사각형), 「범위 마름모 1」 = 마름모. 크기를 견줄 수 있게 모두 9×9 밭 위에 그림
+const FIELD = 9;
+function rangePicture(name) {
+  const m = name.match(/^범위 (?:([1-9])[x×]([1-9])|(마름모 )?([1-4]))$/);
+  if (!m) return '';
+  const mid = (FIELD - 1) / 2, reach = Number(m[4]);
+  const wet = (x, y) => {
+    const dx = Math.abs(x - mid), dy = Math.abs(y - mid);
+    if (m[1]) return dx <= (m[1] - 1) / 2 && dy <= (m[2] - 1) / 2;
+    return m[3] ? dx + dy <= reach : Math.max(dx, dy) <= reach;
+  };
+  const cells = Array.from({ length: FIELD * FIELD }, (_, i) => {
+    const x = i % FIELD, y = Math.floor(i / FIELD), kind = !m[1] && x === mid && y === mid ? 'mid' : wet(x, y) ? 'wet' : 'dry';
+    return `<rect class="${kind}" x="${x * 10 + 1}" y="${y * 10 + 1}" width="8" height="8" rx="1.5"/>`;
+  }).join('');
+  const label = m[1] ? `${m[1]}×${m[2]}칸에 물을 주는 그림` : `가운데에서 ${reach}블록까지 ${m[3] ? '마름모' : '정사각형'} 모양으로 물을 주는 그림`;
+  return `<svg class="wb-range" role="img" aria-label="${label}" viewBox="0 0 ${FIELD * 10} ${FIELD * 10}">${cells}</svg>`;
+}
 function picture(name) {
   if (SCENES[name]) return scene(SCENES[name]);
+  if (name.startsWith('범위 ')) return rangePicture(name);
   if (OX[name]) return `<svg class="wb-ox ${name === 'O' ? 'yes' : 'no'}" role="img" aria-label="${OX[name][0]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="${OX[name][1]}"/></svg>`;
   if (SWATCH[name]) return `<span class="wb-swatch ${SWATCH[name]}"></span>`;
   if (ITEMS.has(name)) return itemImage(name);
