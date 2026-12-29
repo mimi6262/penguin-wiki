@@ -1496,6 +1496,12 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
   .prose table:has(tr > :nth-child(4)) td::before { content: attr(data-label); color: var(--label); font-size: 12px; }
   .prose table:has(tr > :nth-child(4)) td:first-child { display: block; padding: 0 0 6px; font-size: 15px; color: var(--wood-dark); }
   .prose table:has(tr > :nth-child(4)) td:first-child::before { content: none; }
+  /* 아이템 이름 칸({참치})이 있는 표: 윗줄에 등급 · 조건 · 값, 아랫줄에 그림과 이름 */
+  .prose table:has(tr > :nth-child(4)):has(.wb-name) tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .prose table:has(tr > :nth-child(4)):has(.wb-name) td { display: block; padding: 0; }
+  .prose table:has(tr > :nth-child(4)):has(.wb-name) td::before { content: none; }
+  .prose table:has(tr > :nth-child(4)):has(.wb-name) td:is([align="right"], [style*="right"]) { order: 1; margin-left: auto; }
+  .prose table:has(tr > :nth-child(4)):has(.wb-name) td:has(.wb-name) { order: 2; flex-basis: 100%; }
 }
 
 /* ---------- 홈 실시간 서버 상태 ---------- */
@@ -2191,6 +2197,16 @@ html[data-theme="dark"] .tag.fill { color: #fff; }
 .wb-more .wb-ico svg { width: 34px; height: 34px; }
 .wb-in { padding: 4px 18px 8px; font-size: 15px; line-height: 1.75; }
 .prose .wb-in p > .cmd { margin: 0 6px 6px 0; }
+.wb-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0 0 18px; word-break: keep-all; }
+.wb-it { display: flex; flex-direction: column; align-items: center; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-align: center; line-height: 1.35; }
+.wb-it .n { margin-top: 6px; font-size: 14.5px; color: var(--wood-dark); }
+.wb-it b { font-size: 15px; font-weight: 400; color: var(--ink); }
+.wb-it small { font-size: 12.5px; color: var(--label); }
+/* 아이템 그림: 32칸 도트가 또렷하도록 32의 배수 크기로 */
+.prose .wb-item img { width: 32px; height: 32px; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; image-rendering: pixelated; }
+.wb-name { display: inline-flex; align-items: center; gap: 6px; margin: 2px 14px 2px 0; vertical-align: middle; white-space: nowrap; }
+.prose .wb-it .wb-item img, .prose .wb-card .wb-item img { width: 64px; height: 64px; }
+.prose .wb-card .wb-pic .wb-item { width: 64px; }
 .wb-go { text-align: center; }
 html[data-theme="dark"] .wb-ox.yes { color: #7fd09c; }
 html[data-theme="dark"] .wb-ox.no { color: #f09a8f; }
