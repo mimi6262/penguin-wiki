@@ -416,7 +416,8 @@ main { flex-grow: 1; }
   font-size: 12px;
   letter-spacing: 1px;
 }
-.prose td { padding: 10px 14px; border-bottom: 1px solid var(--line-faint); }
+/* 값은 늘 머리글 바로 아래에: 마크다운 정렬(---: · :---:)을 쓰면 값만 옆으로 밀려서, 모든 칸을 왼쪽에 맞춤 */
+.prose td { padding: 10px 14px; border-bottom: 1px solid var(--line-faint); text-align: left; }
 .prose tr:last-child td { border-bottom: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 .prose .cmd { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--mint-wash); color: var(--accent); font-size: .92em; line-height: 1.6; text-decoration: none; }
