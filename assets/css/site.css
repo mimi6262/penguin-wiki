@@ -1481,8 +1481,24 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
 /* 첫 칸에 그림만 있는 표(펫 도감): 줄이 길어지지 않게 작은 그림으로 */
 /* 마인크래프트 기본 아이템 그림(minecraft.wiki)도 올린 아이템 그림과 같은 크기로, 이름 옆에 나란히 */
 .prose img[src*="minecraft.wiki/images/Invicon_"] { display: inline-block; vertical-align: middle; width: 32px; height: 32px; max-width: none; margin: 2px 3px 2px 0; border: 0; border-radius: 0; background: none; image-rendering: pixelated; }
-@media (max-width: 640px) { .prose td img[src*="minecraft.wiki/images/Invicon_"] { width: 24px; height: 24px; } }
-.prose td:first-child > img:only-child { display: block; width: auto; max-width: 72px; max-height: 72px; margin: 0; border: 0; }
+@media (max-width: 640px) {
+  .prose td img[src*="minecraft.wiki/images/Invicon_"] { width: 24px; height: 24px; }
+  /* 그림이 있는 네 칸 표: 휴대폰에서도 줄마다 한눈에 견주도록 칸 사이를 좁힘 */
+  .prose table:has(tr > :nth-child(4)):not(:has(tr > :nth-child(5))):has(td:first-child img) :is(th, td) { padding-left: 7px; padding-right: 7px; font-size: 13.5px; }
+}
+.prose td:first-child > img:only-child:not([src*="minecraft.wiki/images/Invicon_"]) { display: block; width: auto; max-width: 72px; max-height: 72px; margin: 0; border: 0; }
+/* 의뢰 표: 휴대폰에서는 윗줄에 가져갈 것 · 돈 · 경험치, 아랫줄에 의뢰 이름 */
+@media (max-width: 640px) {
+  .prose table.quests, .prose table.quests :is(thead, tbody) { display: block; }
+  .prose table.quests tr { display: grid; grid-template-columns: minmax(0, 1fr) 58px 42px; align-items: center; column-gap: 6px; padding: 9px 10px; border-bottom: 1px solid var(--line-faint); }
+  .prose table.quests tr:last-child { border-bottom: 0; }
+  .prose table.quests :is(th, td) { padding: 0 !important; border: 0; font-size: 14px !important; }
+  .prose table.quests :is(th, td):is(:nth-child(2), :nth-child(3)) { white-space: nowrap; }
+  .prose table.quests thead tr { background: var(--cream); }
+  .prose table.quests th { background: none; font-size: 12.5px !important; }
+  .prose table.quests th:nth-child(4) { display: none; }
+  .prose table.quests td:nth-child(4) { grid-column: 1 / -1; margin-top: 2px; font-size: 13px !important; color: var(--label); }
+}
 /* 아이콘과 바로 뒤 이름은 한 줄에 */
 .prose .pw-pair { white-space: nowrap; }
 
@@ -1496,22 +1512,22 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
   .prose td:first-child .wb-name { margin-right: 0; }
   /* 그림과 긴 이름이 첫 칸에 있는 3칸 표(스킬): 그림 아래에 이름 */
   .prose table:has(tr > :nth-child(3)):not(:has(tr > :nth-child(4))) td:first-child img.pw-icon { display: block; margin: 0 0 4px; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)),
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tbody,
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr { display: block; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) thead { display: none; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr { padding: 12px 14px; border-bottom: 1px solid var(--line-faint); }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) tr:last-child { border-bottom: 0; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: baseline; padding: 2px 0; border: 0; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td::before { content: attr(data-label); color: var(--label); font-size: 12px; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td:first-child { display: block; padding: 0 0 6px; font-size: 15px; color: var(--wood-dark); }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)) td:first-child::before { content: none; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))),
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) tbody,
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) tr { display: block; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) thead { display: none; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) tr { padding: 12px 14px; border-bottom: 1px solid var(--line-faint); }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) tr:last-child { border-bottom: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) td { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: baseline; padding: 2px 0; border: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) td::before { content: attr(data-label); color: var(--label); font-size: 12px; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) td:first-child { display: block; padding: 0 0 6px; font-size: 15px; color: var(--wood-dark); }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))) td:first-child::before { content: none; }
   /* 아이템 이름 칸({참치})이 있는 표: 윗줄에 등급 · 조건 · 값, 아랫줄에 그림과 이름 */
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td { display: block; padding: 0; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td::before { content: none; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td:is([align="right"], [style*="right"]) { order: 1; margin-left: auto; }
-  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):has(.wb-name) td:has(.wb-name) { order: 2; flex-basis: 100%; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))):has(.wb-name) tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))):has(.wb-name) td { display: block; padding: 0; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))):has(.wb-name) td::before { content: none; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))):has(.wb-name) td:is([align="right"], [style*="right"]) { order: 1; margin-left: auto; }
+  .prose table:has(tr > :nth-child(4)):not(:has(td:first-child .wb-name)):is(:not(:has(td:first-child img)), :has(tr > :nth-child(5))):has(.wb-name) td:has(.wb-name) { order: 2; flex-basis: 100%; }
 }
 
 /* ---------- 홈 실시간 서버 상태 ---------- */
@@ -1686,7 +1702,7 @@ input::placeholder, textarea::placeholder {
 .prose .ench-filter { position: sticky; top: 12px; z-index: 3; display: flex; align-items: center; gap: 10px; margin: 6px 0 18px; padding: 0 14px; height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 14px rgba(45, 64, 76, .08); }
 .prose .ench-filter:focus-within { border-color: var(--accent); }
 .prose .ench-filter svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--label); }
-.prose .ench-filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); }
+.prose .ench-filter input { flex: 1; width: 100%; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); }
 .prose .ench-filter input::placeholder { color: #97a8b4; }
 .prose .ench-count { flex-shrink: 0; font-size: 13px; color: var(--accent); }
 .prose .ench-empty { margin: 0 0 18px; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--label); font-size: 14px; }
