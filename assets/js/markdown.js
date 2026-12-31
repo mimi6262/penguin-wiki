@@ -190,6 +190,7 @@ export function decorate(container) {
     h.id = id;
     toc.push({ id, text: h.textContent, level: h.tagName === 'H2' ? 2 : 3 });
   });
+  splitWays(container);
   container.querySelectorAll('a[href^="http"]').forEach((a) => {
     a.target = '_blank';
     a.rel = 'noopener';
@@ -198,6 +199,24 @@ export function decorate(container) {
   resolveImages(container);
   enchantFilter(container);
   return toc;
+}
+
+// 「## 방법 1. 제목」 「## 방법 2. 제목」 → 방법마다 색이 다른 칸으로 나눔 (다음 큰 제목 전까지 한 칸)
+function splitWays(container) {
+  [...container.querySelectorAll(':scope > h2')].forEach((h) => {
+    const m = h.textContent.match(/^\s*방법\s*([1-9])\s*[.:]\s*(.+)$/);
+    if (!m) return;
+    const box = document.createElement('section');
+    box.className = `way way-${m[1] % 2 ? 'a' : 'b'}`;
+    const rest = [];
+    for (let el = h.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) rest.push(el);
+    h.before(box);
+    box.append(h, ...rest);
+    const tag = document.createElement('span');
+    tag.className = 'way-n';
+    tag.textContent = `방법 ${m[1]}`;
+    h.replaceChildren(tag, ` ${m[2]}`);
+  });
 }
 
 // 스킬 지도(:::스킬지도): 「처음 배우는 스킬」 · 「왼쪽 길」 · 「오른쪽 길」 표와 「마지막 스킬: 이름」 제목을 읽어 두 갈래 지도로 그림
