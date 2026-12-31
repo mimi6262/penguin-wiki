@@ -72,7 +72,8 @@ const SCREENS = {
 
 const SWATCH = { 초록: 'own', 노랑: 'next', 회색: 'no', 주황: 'other', 파랑: 'wet' };
 const OX = { O: ['가능', 'M5 12l5 5L20 7'], X: ['불가능', 'M6 6l12 12M18 6L6 18'] };
-const itemImage = (name) => `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
+const MOBS = new Set(ITEM_PICTURES['몬스터']);
+const itemImage = (name) => `<span class="wb-ico wb-item${MOBS.has(name) ? ' wb-mob' : ''}"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
 // 글 · 표 안의 {참치} → 그림과 이름을 한 덩어리로 (줄이 바뀌어도 둘이 갈라지지 않음). 목록에 없는 이름은 그대로 둠
 export const itemNames = (text) => text.replace(/\{([^{}\n]{1,20})\}/g, (all, name) => (ITEMS.has(name.trim()) ? `<span class="wb-name">${itemImage(name.trim())}${esc(name.trim())}</span>` : all));
 // 「범위 5x7」 = 5×7칸, 「범위 2」 = 가운데에서 2블록씩(정사각형), 「범위 마름모 1」 = 마름모. 크기를 견줄 수 있게 모두 13×13 밭 위에 그림
