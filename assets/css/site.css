@@ -2267,7 +2267,9 @@ html[data-theme="dark"] .tag.fill { color: #fff; }
 .wb-it b { font-size: 15px; font-weight: 400; color: var(--ink); }
 .wb-it small { font-size: 12.5px; color: var(--label); }
 /* 물 주는 범위 그림 */
-.wb-range { display: block; width: 88px; height: 88px; }
+.wb-range { display: block; width: 130px; max-width: 100%; height: auto; }
+.wb-items:has(.wb-range) { display: flex; flex-wrap: wrap; justify-content: center; }
+.wb-items:has(.wb-range) .wb-it { flex: 0 0 min(150px, calc(50% - 4px)); }
 .wb-range .wet, .wb-swatch.wet { fill: #58aede; background: #58aede; border-color: #3a8fc0; }
 .wb-range .mid { fill: #e8963a; }
 .wb-range .dry { fill: #e6dccd; }
