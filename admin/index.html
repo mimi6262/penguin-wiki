@@ -101,7 +101,7 @@
 
   // ================= 문서 관리 =================
   // 목차 한 장: 섹션 아래에 그 섹션의 문서와 하위 섹션이 든 모양(유저가 보는 목차와 같은 순서).
-  // 순서는 손잡이(점 6개)를 끌어서 바꿉니다 — 같은 묶음(같은 상위의 섹션끼리 / 같은 섹션의 문서끼리) 안에서만. 손잡이에 초점을 두고 ↑↓ 키로도 됩니다.
+  // 손잡이(점 6개)를 끌어서 옮깁니다 — 섹션은 같은 상위 안에서 순서만, 문서는 순서와 섹션 둘 다. 손잡이에 초점을 두고 ↑↓ 키로도 됩니다.
   // 펼침 상태는 브라우저에 기억합니다(처음엔 최상위 섹션만 펼침)
   const ADMIN_TREE_KEY = 'pw_admin_tree';
   const GRIP = '<svg aria-hidden="true" width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="8" r="1.6"/><circle cx="9" cy="8" r="1.6"/><circle cx="3" cy="13" r="1.6"/><circle cx="9" cy="13" r="1.6"/></svg>';
@@ -138,11 +138,11 @@
     let openState = {};
     try { openState = JSON.parse(localStorage.getItem(ADMIN_TREE_KEY) || '{}') || {}; } catch {}
     const isOpen = (s) => (Object.hasOwn(openState, s.id) ? openState[s.id] === 1 : !s.parentId);
-    const handle = (name) => `<button type="button" class="drag-handle" aria-label="${esc(name)} 순서 옮기기 (끌거나 ↑ ↓ 키)" title="끌어서 순서 바꾸기">${GRIP}</button>`;
+    const handle = (name, what = '순서') => `<button type="button" class="drag-handle" aria-label="${esc(name)} ${what} 옮기기 (끌거나 ↑ ↓ 키)" title="끌어서 ${what} 바꾸기">${GRIP}</button>`;
     const pageRow = (p) => `
       <div class="blk" data-id="${esc(p.id)}">
         <div class="orow page">
-          ${handle(p.title)}
+          ${handle(p.title, '순서 · 섹션')}
           <a class="oname" href="../guide.html?p=${encodeURIComponent(p.id)}" title="/${esc(p.id)}">${esc(p.title)}</a>
           <span class="ometa">${p.public ? '<span class="tag green">공개</span>' : '<span class="tag gray">비공개</span>'}${p.draft ? '<span class="tag">임시</span>' : ''}<span class="odate" title="${fmtDate(p.updatedAt, true)}">${fmtDate(p.updatedAt)}</span></span>
           <span class="actions">
@@ -152,8 +152,9 @@
           </span>
         </div>
       </div>`;
-    const pageGrp = (secId, list, emptyText = '') => (list.length || emptyText)
-      ? `<div class="grp" data-kind="page" data-sec="${esc(secId)}">${list.map(pageRow).join('') || `<div class="oempty">${emptyText}</div>`}</div>` : '';
+    // 문서가 없는 섹션도 묶음은 둠: 끌어 온 문서가 들어갈 자리
+    const EMPTY = '<div class="oempty">문서 없음</div>';
+    const pageGrp = (secId, list, hasSubs = false) => `<div class="grp" data-kind="page" data-sec="${esc(secId)}">${list.map(pageRow).join('') || (hasSubs ? '' : EMPTY)}</div>`;
     const secRow = (s, count, level) => `
         <div class="orow sec ${level}${isOpen(s) ? ' open' : ''}">
           ${handle(s.name)}
@@ -165,10 +166,10 @@
             <button type="button" class="icon-btn danger" data-del-sec="${esc(s.id)}" aria-label="섹션 삭제" title="섹션 삭제">${TRASH}</button>
           </span>
         </div>`;
-    const subBlk = (c) => `<div class="blk" data-id="${esc(c.section.id)}">${secRow(c.section, c.pages.length, 'sub')}<div class="kids"${isOpen(c.section) ? '' : ' hidden'}>${pageGrp(c.section.id, c.pages, '문서 없음')}</div></div>`;
+    const subBlk = (c) => `<div class="blk" data-id="${esc(c.section.id)}">${secRow(c.section, c.pages.length, 'sub')}<div class="kids"${isOpen(c.section) ? '' : ' hidden'}>${pageGrp(c.section.id, c.pages)}</div></div>`;
     const topBlk = (t) => {
       const n = t.pages.length + t.children.reduce((a, c) => a + c.pages.length, 0);
-      return `<div class="blk" data-id="${esc(t.section.id)}">${secRow(t.section, n, 'top')}<div class="kids"${isOpen(t.section) ? '' : ' hidden'}>${pageGrp(t.section.id, t.pages, t.children.length ? '' : '문서 없음')}${t.children.length ? `<div class="grp" data-kind="sec" data-parent="${esc(t.section.id)}">${t.children.map(subBlk).join('')}</div>` : ''}</div></div>`;
+      return `<div class="blk" data-id="${esc(t.section.id)}">${secRow(t.section, n, 'top')}<div class="kids"${isOpen(t.section) ? '' : ' hidden'}>${pageGrp(t.section.id, t.pages, t.children.length > 0)}${t.children.length ? `<div class="grp" data-kind="sec" data-parent="${esc(t.section.id)}">${t.children.map(subBlk).join('')}</div>` : ''}</div></div>`;
     };
 
     panel.innerHTML = head('문서 관리', `섹션 ${sections.length} · 문서 ${pages.length} (공개 ${pages.filter((p) => p.public).length})`, `<a class="btn primary" href="editor.html">새 문서</a>`) + `
@@ -180,7 +181,7 @@
           </div>
           <div class="card plain otree-card">
             <div class="otree-head">
-              <div><h2>목차</h2><p class="subtitle">점 6개 손잡이를 끌어 순서를 바꿔요(같은 묶음 안에서). 문서를 다른 섹션으로 옮길 땐 문서 편집에서 섹션을 고르세요.</p></div>
+              <div><h2>목차</h2><p class="subtitle">점 6개 손잡이를 끌어 순서를 바꿔요. 문서는 다른 섹션으로도 끌어 옮길 수 있어요. 옮기면 유저 화면에 바로 반영돼요.</p></div>
               <div class="otree-tools">
                 <button type="button" class="btn xs ghost" data-expand="1">모두 펼치기</button>
                 <button type="button" class="btn xs ghost" data-expand="0">모두 접기</button>
@@ -263,23 +264,133 @@
       openState[blk.dataset.id] = open ? 1 : 0;
     };
 
-    // ---- 순서 바꾸기: 끌어서(마우스 · 터치) 또는 손잡이에서 ↑↓ 키. 놓으면 그 묶음을 10, 20, 30…으로 다시 매겨 저장 ----
+    // ---- 옮기기: 끌어서(마우스 · 터치) 또는 손잡이에서 ↑↓ 키. 놓으면 그 묶음을 10, 20, 30…으로 다시 매겨 저장 ----
     const otree = $('#otree');
     const blks = (grp) => [...grp.children].filter((x) => x.classList.contains('blk'));
     const ids = (grp) => blks(grp).map((x) => x.dataset.id);
-    const saveOrder = async (grp) => {
+    let saving = Promise.resolve(); // 저장은 누른 차례대로 하나씩 (↑↓ 키를 빠르게 눌러도 순서가 섞이지 않게)
+    // moved: 다른 섹션에서 옮겨 온 문서 id
+    const saveOrder = (grp, moved = null) => {
       const col = grp.dataset.kind === 'sec' ? 'sections' : 'pages';
       const list = col === 'sections' ? sections : pages;
-      const batch = writeBatch(db);
-      let n = 0;
+      const changes = [];
       ids(grp).forEach((id, k) => {
-        const o = (k + 1) * 10, x = list.find((y) => y.id === id);
-        if (x && (x.order ?? 0) !== o) { batch.update(doc(db, col, id), { order: o }); x.order = o; n++; }
+        const x = list.find((y) => y.id === id), set = {};
+        if (!x) return;
+        if ((x.order ?? 0) !== (k + 1) * 10) set.order = (k + 1) * 10;
+        if (id === moved) set.sectionId = grp.dataset.sec;
+        if (Object.keys(set).length) { Object.assign(x, set); changes.push([id, set]); }
       });
-      if (!n) return;
-      try { await batch.commit(); toast('순서를 바꿨습니다'); }
-      catch (err) { toast('순서를 저장하지 못했습니다 — ' + errText(err)); renderDocs(); }
+      if (!changes.length) return saving;
+      const to = moved && sections.find((x) => x.id === grp.dataset.sec)?.name;
+      const order = moved && pages.find((x) => x.id === moved)?.order;
+      saving = saving.then(async () => {
+        try {
+          if (moved) await P.movePage(moved, grp.dataset.sec, order, changes);
+          else {
+            const batch = writeBatch(db);
+            changes.forEach(([id, set]) => batch.update(doc(db, col, id), set));
+            await batch.commit();
+          }
+          toast(moved ? `「${to}」 섹션으로 옮겼습니다` : '순서를 바꿨습니다');
+        } catch (err) { toast('저장하지 못했습니다 — ' + errText(err)); if (otree.isConnected) renderDocs(); }
+      });
+      return saving;
     };
+
+    // 문서 옮기기: before 앞에(없으면 맨 끝에) 넣고, 섹션이 바뀌면 문서 수와 「문서 없음」도 맞춤
+    const placePage = (blk, grp, before = null) => {
+      const from = blk.parentElement, was = ids(from).join();
+      if (before === blk) return saving;
+      grp.insertBefore(blk, before);
+      if (from === grp) return ids(grp).join() === was ? saving : saveOrder(grp);
+      grp.querySelector(':scope > .oempty')?.remove();
+      if (!blks(from).length) {
+        if (!from.dataset.sec) { from.previousElementSibling.remove(); from.remove(); } // 미배치 문서가 다 없어짐
+        else from.innerHTML = from.nextElementSibling ? '' : EMPTY;
+      }
+      otree.querySelectorAll('.orow.sec').forEach((row) => {
+        const n = row.parentElement.querySelectorAll('.grp[data-kind="page"] > .blk').length, cnt = row.querySelector('.cnt');
+        cnt.textContent = n; cnt.setAttribute('aria-label', `문서 ${n}개`);
+      });
+      return saveOrder(grp, blk.dataset.id);
+    };
+
+    // ---- 문서 끌기: 줄은 제자리에 흐리게 두고 제목표가 따라다님(놓일 자리를 가리지 않게 포인터 오른쪽 아래). 놓일 자리는 줄로, 들어갈 섹션은 색으로 표시 ----
+    let pd = null;
+    const rowMid = (r) => (r.top + r.bottom) / 2;
+    const secOf = (grp) => grp.closest('.kids')?.parentElement || null;
+    // 포인터 높이에서 가장 가까운 줄로 자리를 정함: 문서 줄은 위 · 아래 절반, 섹션 줄은 그 섹션 안(펼쳐져 있으면 맨 위, 접혀 있으면 맨 아래)
+    const findSpot = () => {
+      const area = otree.getBoundingClientRect(), y = pd.y;
+      if (y < area.top - 20 || y > area.bottom + 20) return null;
+      let best = null, gap = Infinity;
+      otree.querySelectorAll('.orow, .oempty').forEach((el) => {
+        if (!el.offsetParent) return;
+        const r = el.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+        if (d < gap) { gap = d; best = { el, r }; }
+      });
+      if (!best) return null;
+      const { el, r } = best;
+      if (el.classList.contains('sec')) {
+        const grp = el.nextElementSibling.querySelector(':scope > .grp[data-kind="page"]');
+        return { grp, before: el.classList.contains('open') ? blks(grp)[0] || null : null, sec: el.parentElement };
+      }
+      const grp = el.closest('.grp');
+      if (grp !== pd.blk.parentElement && !grp.dataset.sec) return null; // 미배치로는 옮기지 않음
+      if (el.classList.contains('oempty')) return { grp, before: null };
+      const list = blks(grp), i = list.indexOf(el.parentElement);
+      return { grp, before: (y < rowMid(r) ? list[i] : list[i + 1]) || null };
+    };
+    const clearMarks = () => otree.querySelectorAll('.drop-in, .drop-before, .drop-after').forEach((x) => x.classList.remove('drop-in', 'drop-before', 'drop-after'));
+    const pageTick = () => {
+      if (!pd) return;
+      if (!otree.isConnected) return endPage(false);
+      const edge = 70, y = pd.y;
+      if (y < edge) scrollBy(0, -Math.ceil((edge - y) / 6));
+      else if (y > innerHeight - edge) scrollBy(0, Math.ceil((y - innerHeight + edge) / 6));
+      pd.ghost.style.transform = `translate(${pd.x + 16}px, ${y + 12}px)`;
+      const spot = findSpot();
+      clearMarks();
+      if (spot) {
+        secOf(spot.grp)?.firstElementChild.classList.add('drop-in');
+        const list = blks(spot.grp);
+        if (spot.before) spot.before.classList.add('drop-before');
+        else if (list.length) list[list.length - 1].classList.add('drop-after');
+      }
+      // 접힌 섹션 위에 잠깐 머물면 펼침
+      const shut = spot?.sec && !spot.sec.firstElementChild.classList.contains('open') ? spot.sec : null;
+      if (shut !== pd.shut) { pd.shut = shut; pd.since = performance.now(); }
+      else if (shut && performance.now() - pd.since > 600) { setOpen(shut, true); pd.opened.push(shut); pd.shut = null; }
+      pd.raf = requestAnimationFrame(pageTick);
+    };
+    const startPage = () => {
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost'; ghost.setAttribute('aria-hidden', 'true');
+      ghost.textContent = pd.blk.querySelector('.oname').textContent;
+      document.body.append(ghost);
+      pd.ghost = ghost;
+      pd.blk.classList.add('lifted'); otree.classList.add('moving');
+      pageTick();
+    };
+    const endPage = async (drop) => {
+      if (!pd) return;
+      const { blk, ghost, raf, opened } = pd;
+      const spot = drop && ghost ? findSpot() : null; // 마지막 위치로 다시 계산
+      pd = null;
+      document.removeEventListener('keydown', escPage, true);
+      if (!ghost) return;
+      cancelAnimationFrame(raf);
+      ghost.remove(); clearMarks();
+      blk.classList.remove('lifted'); otree.classList.remove('moving');
+      // 지나가다 펼쳐진 섹션은 다시 접음
+      opened.forEach((b) => { if (!spot || !b.contains(spot.grp)) setOpen(b, false); });
+      if (opened.length) saveOpen();
+      if (spot) await placePage(blk, spot.grp, spot.before);
+    };
+    const escPage = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endPage(false); } };
+
+    // ---- 섹션 끌기: 같은 상위 안에서 순서만 ----
     let drag = null;
     const follow = () => {
       if (!drag) return;
@@ -308,6 +419,15 @@
       const h = e.target.closest('.drag-handle');
       if (!h || e.button > 0) return;
       const blk = h.closest('.blk'), grp = blk.parentElement;
+      if (grp.dataset.kind === 'page') {
+        if (pd) return;
+        e.preventDefault();
+        h.focus({ preventScroll: true });
+        h.setPointerCapture(e.pointerId);
+        pd = { blk, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, opened: [], shut: null, since: 0, ghost: null };
+        document.addEventListener('keydown', escPage, true);
+        return;
+      }
       if (blks(grp).length < 2) return toast('같은 묶음에 하나뿐이라 옮길 자리가 없어요');
       e.preventDefault();
       h.setPointerCapture(e.pointerId);
@@ -315,7 +435,13 @@
       drag = { blk, grp, y: e.clientY, off: e.clientY - blk.getBoundingClientRect().top, before: ids(grp).join() };
       drag.raf = requestAnimationFrame(tick);
     });
-    otree.addEventListener('pointermove', (e) => { if (drag) drag.y = e.clientY; });
+    otree.addEventListener('pointermove', (e) => {
+      if (drag) drag.y = e.clientY;
+      if (pd && pd.id === e.pointerId) {
+        pd.x = e.clientX; pd.y = e.clientY;
+        if (!pd.ghost && Math.hypot(pd.x - pd.x0, pd.y - pd.y0) > 4) startPage();
+      }
+    });
     const endDrag = async () => {
       if (!drag) return;
       const { blk, grp, before, raf } = drag;
@@ -324,14 +450,30 @@
       blk.style.transform = ''; blk.classList.remove('dragging'); grp.classList.remove('sorting');
       if (ids(grp).join() !== before) await saveOrder(grp);
     };
-    otree.addEventListener('pointerup', endDrag);
-    otree.addEventListener('pointercancel', endDrag);
+    otree.addEventListener('pointerup', (e) => { endDrag(); if (pd?.id === e.pointerId) { pd.x = e.clientX; pd.y = e.clientY; endPage(true); } });
+    otree.addEventListener('pointercancel', (e) => { endDrag(); if (pd?.id === e.pointerId) endPage(false); });
     otree.addEventListener('keydown', async (e) => {
       const h = e.target.closest('.drag-handle');
       if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
       const blk = h.closest('.blk'), grp = blk.parentElement;
       const list = blks(grp), i = list.indexOf(blk), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (grp.dataset.kind === 'page') {
+        if (pd) return;
+        let to = grp, before = j < i ? list[j] : list[j + 1] || null;
+        if (j < 0 || j >= list.length) {
+          // 묶음 끝에서 한 번 더 누르면 위 · 아래 섹션으로
+          const all = [...otree.querySelectorAll('.grp[data-kind="page"]')];
+          to = all[all.indexOf(grp) + (j < 0 ? -1 : 1)];
+          if (!to || !to.dataset.sec) return;
+          before = j < 0 ? null : blks(to)[0] || null;
+          for (let b = secOf(to); b; b = secOf(b.parentElement)) setOpen(b, true);
+          saveOpen();
+        }
+        const done = placePage(blk, to, before);
+        h.focus();
+        return done;
+      }
       if (j < 0 || j >= list.length) return;
       if (j < i) grp.insertBefore(blk, list[j]); else list[j].after(blk);
       h.focus();
