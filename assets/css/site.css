@@ -1488,6 +1488,11 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
   .prose table:has(tr > :nth-child(4)):not(:has(tr > :nth-child(5))):has(td:first-child img) :is(th, td) { padding-left: 7px; padding-right: 7px; font-size: 13.5px; }
 }
 .prose td:first-child > img:only-child:not([src*="minecraft.wiki/images/Invicon_"]) { display: block; width: auto; max-width: 72px; max-height: 72px; margin: 0; border: 0; }
+/* 휴대폰: 바닐라 그림 하나로 시작하는 칸은 이름이 두 줄이 되어도 그림 옆 글자 자리에 맞춤 */
+@media (max-width: 640px) {
+  .prose table:not(.quests, .nums) td:has(> img[src*="minecraft.wiki/images/Invicon_"]:first-child:last-of-type):not(:has(> img:only-child)) { padding-left: 46px; text-indent: -36px; }
+  .prose table:not(.quests, .nums) td:has(> img[src*="minecraft.wiki/images/Invicon_"]:first-child:last-of-type):has(> strong, > a, > br) { padding-left: 46px; text-indent: -36px; }
+}
 /* 의뢰 · 일일 퀘스트 표: 휴대폰에서는 윗줄에 할 일 · 돈 (· 경험치), 아랫줄에 이름(마지막 칸) */
 @media (max-width: 640px) {
   .prose table.quests, .prose table.quests :is(thead, tbody) { display: block; }
