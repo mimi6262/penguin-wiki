@@ -6,6 +6,7 @@
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js';
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.es.mjs';
 import { esc, ROOT } from './ui.js';
+import { mountVideo } from './media.js';
 import { takeBlocks, itemNames } from './wiki-blocks.js';
 
 marked.setOptions({ gfm: true, breaks: true });
@@ -437,6 +438,7 @@ export async function resolveImages(container) {
     if (!s.exists()) return null;
     const d = s.data();
     const v = { data: d.data, w: d.w || 0, h: d.h || 0 };
+    if (d.kind === 'video') Object.assign(v, { kind: 'video', loop: !!d.loop, mime: d.mime, parts: d.parts || [], size: d.size || 0, dur: d.dur || 0 });
     keepImage(id, v);
     return v;
   };
@@ -444,7 +446,8 @@ export async function resolveImages(container) {
     const id = img.getAttribute('data-pw-img');
     if (!imageCache.has(id)) imageCache.set(id, load(id).catch(() => null));
     const v = await imageCache.get(id);
-    if (v && v.data) {
+    if (v && v.kind === 'video') mountVideo(img, id, v);
+    else if (v && v.data) {
       // 64px 이하(마인크래프트 아이템 아이콘 등)는 테두리·둥근 모서리 없이 또렷하게
       const small = (w) => w > 0 && w <= 64;
       if (small(v.w)) img.classList.add('pw-icon');
