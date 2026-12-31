@@ -1478,6 +1478,8 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
 .prose img.pw-inline:not([src]) { width: 24px; height: 24px; max-width: none; border: 1px dashed var(--line); border-radius: 4px; background: var(--cream); }
 /* 64px 이하 작은 그림(아이템 아이콘): 테두리·둥근 모서리 없이 또렷하게, 최대 32px */
 .prose img.pw-icon { border: 0; border-radius: 0; background: none; image-rendering: pixelated; max-height: 32px; width: auto; }
+/* 한 줄에 그림만 있을 때(마지막 스킬 등)는 크게 */
+.prose > img.pw-block.pw-icon, .prose > p > img.pw-block.pw-icon:only-child { width: 96px; height: auto; max-height: none; }
 /* 첫 칸에 그림만 있는 표(펫 도감): 줄이 길어지지 않게 작은 그림으로 */
 /* 마인크래프트 기본 아이템 그림(minecraft.wiki)도 올린 아이템 그림과 같은 크기로, 이름 옆에 나란히 */
 .prose img[src*="minecraft.wiki/images/Invicon_"] { display: inline-block; vertical-align: middle; width: 32px; height: 32px; max-width: none; margin: 2px 3px 2px 0; border: 0; border-radius: 0; background: none; image-rendering: pixelated; }
