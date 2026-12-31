@@ -69,22 +69,24 @@ const itemImage = (name) => `<span class="wb-ico wb-item"><img src="${ROOT}asset
 // 글 · 표 안의 {참치} → 그림과 이름을 한 덩어리로 (줄이 바뀌어도 둘이 갈라지지 않음). 목록에 없는 이름은 그대로 둠
 export const itemNames = (text) => text.replace(/\{([^{}\n]{1,20})\}/g, (all, name) => (ITEMS.has(name.trim()) ? `<span class="wb-name">${itemImage(name.trim())}${esc(name.trim())}</span>` : all));
 // 「범위 5x7」 = 5×7칸, 「범위 2」 = 가운데에서 2블록씩(정사각형), 「범위 마름모 1」 = 마름모. 크기를 견줄 수 있게 모두 9×9 밭 위에 그림
-const FIELD = 9;
+// 「범위 13x7 스프링클러」 = 13×7칸이고 가운데 칸이 스프링클러. 가장 넓은 것(13칸)에 맞춰 스프링클러끼리는 13×13 밭 위에 그림
+const FIELD = 9, SPRINKLER_FIELD = 13;
 function rangePicture(name) {
-  const m = name.match(/^범위 (?:([1-9])[x×]([1-9])|(마름모 )?([1-4]))$/);
-  if (!m) return '';
-  const mid = (FIELD - 1) / 2, reach = Number(m[4]);
+  const m = name.match(/^범위 (?:(\d{1,2})[x×](\d{1,2})( 스프링클러)?|(마름모 )?([1-4]))$/);
+  const field = m && m[3] ? SPRINKLER_FIELD : FIELD;
+  if (!m || [m[1], m[2]].some((n) => n && (n < 1 || n > field))) return '';
+  const mid = (field - 1) / 2, reach = Number(m[5]);
   const wet = (x, y) => {
     const dx = Math.abs(x - mid), dy = Math.abs(y - mid);
     if (m[1]) return dx <= (m[1] - 1) / 2 && dy <= (m[2] - 1) / 2;
-    return m[3] ? dx + dy <= reach : Math.max(dx, dy) <= reach;
+    return m[4] ? dx + dy <= reach : Math.max(dx, dy) <= reach;
   };
-  const cells = Array.from({ length: FIELD * FIELD }, (_, i) => {
-    const x = i % FIELD, y = Math.floor(i / FIELD), kind = !m[1] && x === mid && y === mid ? 'mid' : wet(x, y) ? 'wet' : 'dry';
+  const cells = Array.from({ length: field * field }, (_, i) => {
+    const x = i % field, y = Math.floor(i / field), kind = (!m[1] || m[3]) && x === mid && y === mid ? 'mid' : wet(x, y) ? 'wet' : 'dry';
     return `<rect class="${kind}" x="${x * 10 + 1}" y="${y * 10 + 1}" width="8" height="8" rx="1.5"/>`;
   }).join('');
-  const label = m[1] ? `${m[1]}×${m[2]}칸에 물을 주는 그림` : `가운데에서 ${reach}블록까지 ${m[3] ? '마름모' : '정사각형'} 모양으로 물을 주는 그림`;
-  return `<svg class="wb-range" role="img" aria-label="${label}" viewBox="0 0 ${FIELD * 10} ${FIELD * 10}">${cells}</svg>`;
+  const label = m[1] ? `${m[3] ? '스프링클러 둘레 ' : ''}${m[1]}×${m[2]}칸에 물을 주는 그림` : `가운데에서 ${reach}블록까지 ${m[4] ? '마름모' : '정사각형'} 모양으로 물을 주는 그림`;
+  return `<svg class="wb-range" role="img" aria-label="${label}" viewBox="0 0 ${field * 10} ${field * 10}">${cells}</svg>`;
 }
 function picture(name) {
   if (SCENES[name]) return scene(SCENES[name]);
