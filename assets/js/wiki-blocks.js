@@ -51,6 +51,12 @@ const game = (body) => box(6, 6, 228, 158, '#5b4636', ' rx="10"') + '<path d="M6
 const field = (y, name, value) => say(22, y, name, 12.5, '#e8ddd2') + box(20, y + 6, 200, 26, '#1d1713', ' stroke="#cdbfb0" stroke-width="1.5"') + say(30, y + 24, value, 15, '#fff');
 const press = (x, y, w, text, on = true) => box(x, y, w, 28, on ? '#4f9a4b' : '#8b8b8b', ' rx="4" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"') + say(x + w / 2, y + 19, text, 14, '#fff', 'middle');
 const keycap = (x, w, text) => box(x, 58, w, 56, '#b9cbd8', ' rx="10"') + box(x, 52, w, 54, '#fff', ' rx="10" stroke="#b9cbd8" stroke-width="2"') + say(x + w / 2, 86, text, 20, '#26384a', 'middle');
+// 바닐라 인챈트 NPC와 말을 걸면 나오는 다섯 가지 (pick 번째를 고른 모습)
+const NPC_ROWS = ['랜덤 뽑기', '부여 및 강화', '분해', '아이템 이름 변경', '특정 인챈트 제거'];
+const npcPick = (pick) => box(6, 6, 228, 158, '#5b4636', ' rx="10"') + NPC_ROWS.map((t, i) => {
+  const y = 14 + i * 29, on = i === pick - 1;
+  return box(38, y, 188, 25, on ? '#ffe3a6' : '#fbf3df', ` rx="6" stroke="${on ? '#e39a1f' : '#cdb58c'}" stroke-width="${on ? 3 : 1.5}"`) + say(47, y + 18, `${i + 1}. ${t}`, 14, on ? '#5a3508' : '#8a765c');
+}).join('') + `<path d="M14 ${20 + (pick - 1) * 29}l16 7-7 3-3 7z" fill="#fff" stroke="#26384a" stroke-width="1.5" stroke-linejoin="round"/>`;
 const SCREENS = {
   '설치-버튼': ['Fabric 설치기에서 26.1.2를 고르고 프로필 생성을 체크한 그림', () => panel('Fabric 설치기', say(18, 60, '버전', 13) + box(56, 44, 166, 24, '#fff', ' stroke="#8fa6b5" stroke-width="1.5"') + say(64, 61, '26.1.2', 15) + box(56, 82, 18, 18, '#2c7fc0', ' rx="3"') + '<path d="M60 91l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none"/>' + say(82, 96, '프로필 생성', 14) + press(76, 118, 88, '설치'))],
   '플레이-버튼': ['런처에서 fabric-loader-26.1.2를 고르고 플레이를 누르는 그림', () => box(6, 6, 228, 158, '#2b2b2b', ' rx="10"') + '<path d="M6 92V16A10 10 0 0 1 16 6h208a10 10 0 0 1 10 10v76z" fill="#8cc4e8"/><path d="M6 92V66l30-16 34 20 44-32 40 28 30-14 50 24v16z" fill="#6aa84f"/>' + box(16, 104, 132, 28, '#444', ' rx="4" stroke="#ffd34d" stroke-width="2.5"') + say(24, 123, 'fabric-loader-26.1.2', 12, '#fff') + press(156, 104, 68, '플레이') + say(82, 151, '여기를 확인해요', 12, '#ffd34d', 'middle')],
@@ -60,6 +66,15 @@ const SCREENS = {
   '서버-접속': ['서버 목록에서 펭귄서버를 고르고 서버 접속을 누르는 그림', () => game(box(18, 26, 204, 58, '#1d1713', ' stroke="#fff" stroke-width="2"') + illustration('penguin').replace('width="64" height="64"', 'x="24" y="32" width="46" height="46"') + say(78, 51, '펭귄서버', 16, '#fff') + say(78, 71, 'penguins.kr', 12.5, '#c9bdb0') + press(60, 108, 120, '서버 접속'))],
   '받기-유지': ['다운로드 목록에서 점 세 개를 누르고 유지를 고르는 그림', () => panel('다운로드', box(14, 42, 212, 44, '#eef3f6', ' rx="6"') + '<path d="M26 52l8-3 8 3v9c0 6-4 9-8 11-4-2-8-5-8-11z" fill="none" stroke="#b07a1e" stroke-width="2"/>' + say(50, 60, 'PenguinServer-', 12.5) + say(50, 76, 'Launcher-setup.exe', 12.5) + box(190, 50, 28, 26, '#fff', ' rx="5" stroke="#e0a63e" stroke-width="2.5"') + '<g fill="#26384a"><circle cx="198" cy="63" r="2"/><circle cx="204" cy="63" r="2"/><circle cx="210" cy="63" r="2"/></g>' + box(112, 92, 108, 64, '#fff', ' rx="6" stroke="#b9cbd8" stroke-width="1.5"') + say(124, 112, '삭제', 13.5) + box(116, 120, 100, 30, '#ffe9b8', ' rx="5" stroke="#e0a63e" stroke-width="2.5"') + say(124, 140, '유지', 15))],
   '받기-계속': ['삭제 옆 화살표를 누르고 그래도 계속을 고르는 그림', () => box(6, 6, 228, 158, '#fff', ' rx="10" stroke="#b9cbd8" stroke-width="2"') + say(20, 34, '열기 전에 신뢰할 수', 14.5) + say(20, 54, '있는지 확인합니다.', 14.5) + box(64, 74, 58, 30, '#fff', ' rx="6" stroke="#8fa6b5" stroke-width="1.5"') + say(93, 94, '취소', 13.5, '#26384a', 'middle') + box(130, 74, 90, 30, '#b8607c', ' rx="6"') + say(143, 94, '삭제', 13.5, '#fff') + '<circle cx="203" cy="89" r="12" fill="none" stroke="#ffd34d" stroke-width="2.5"/><path d="M198 87l5 5 5-5" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + box(112, 114, 108, 36, '#ffe9b8', ' rx="6" stroke="#e0a63e" stroke-width="2.5"') + say(166, 137, '그래도 계속', 15, '#26384a', 'middle')],
+  '인챈트-NPC': ['책장 앞에 서 있는 바닐라 인챈트 NPC 그림', () => box(6, 6, 228, 158, '#8a6238', ' rx="10"')
+    + [0, 1, 2].map((r) => box(14, 44 + r * 34, 212, 28, '#5d3f22') + Array.from({ length: 21 }, (x, i) => box(17 + i * 10, 48 + r * 34 + (i % 3) * 2, 8, 24 - (i % 3) * 2, ['#b5473c', '#3f6fa8', '#5d8f3f', '#8a4fa0', '#d9a13b'][(i * 2 + r) % 5])).join('')).join('')
+    + box(104, 98, 32, 44, '#8fa58f') + box(107, 142, 12, 20, '#7d927d') + box(121, 142, 12, 20, '#7d927d') + box(105, 66, 30, 32, '#d9a173') + box(102, 58, 36, 14, '#3c4448') + box(111, 82, 5, 5, '#3a2a20') + box(124, 82, 5, 5, '#3a2a20') + '<path d="M96 116l24 7 24-7v16l-24 7-24-7z" fill="#f4e6c4" stroke="#7a5a35" stroke-width="2" stroke-linejoin="round"/><path d="M120 123v16" stroke="#7a5a35" stroke-width="2"/>'
+    + box(42, 14, 156, 26, '#26384a', ' rx="6"') + box(47, 18, 38, 18, '#c8643c', ' rx="4"') + say(66, 32, 'NPC', 13, '#fff', 'middle') + say(92, 32, '바닐라 인챈트', 14, '#fff')],
+  '인챈트-1': ['바닐라 인챈트 NPC 메뉴에서 1번을 고른 그림', () => npcPick(1)],
+  '인챈트-2': ['바닐라 인챈트 NPC 메뉴에서 2번을 고른 그림', () => npcPick(2)],
+  '인챈트-3': ['바닐라 인챈트 NPC 메뉴에서 3번을 고른 그림', () => npcPick(3)],
+  '인챈트-4': ['바닐라 인챈트 NPC 메뉴에서 4번을 고른 그림', () => npcPick(4)],
+  '인챈트-5': ['바닐라 인챈트 NPC 메뉴에서 5번을 고른 그림', () => npcPick(5)],
   '메뉴-키': ['Shift 키와 F 키 그림', () => keycap(28, 98, 'Shift') + say(142, 88, '+', 24, '#6d8496', 'middle') + keycap(158, 54, 'F')],
 };
 
