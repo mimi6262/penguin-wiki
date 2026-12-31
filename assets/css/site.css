@@ -1456,6 +1456,14 @@ body { background: var(--bg); background-image: radial-gradient(#82654b0c .7px,t
 .blk.dragging > .orow { background: #fff; outline: 2px solid #729ebc; box-shadow: 0 10px 24px -10px rgba(45, 63, 75, .45); cursor: grabbing; }
 .blk.dragging > .kids { display: none; }
 .grp.sorting { user-select: none; }
+.otree.moving { user-select: none; }
+.blk.lifted > .orow { opacity: .4; }
+.drag-ghost { position: fixed; z-index: 60; left: 0; top: 0; max-width: 220px; padding: 6px 12px; overflow: hidden; border-radius: 8px; font-size: 13.5px; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; background: #fff; outline: 2px solid #729ebc; box-shadow: 0 10px 24px -10px rgba(45, 63, 75, .45); pointer-events: none; }
+.orow.sec.drop-in { background: #dcebf5; outline: 2px solid #729ebc; outline-offset: -2px; }
+.blk.drop-before, .blk.drop-after { position: relative; }
+.blk.drop-before::before, .blk.drop-after::after { content: ''; position: absolute; z-index: 4; left: 0; right: 0; height: 3px; border-radius: 3px; background: #4d88ad; pointer-events: none; }
+.blk.drop-before::before { top: -3px; }
+.blk.drop-after::after { bottom: -3px; }
 .otree .oempty { padding: 6px 8px; font-size: 12px; color: var(--muted); }
 .otree .olabel { margin: 12px 0 4px; padding: 10px 8px 0; border-top: 1px solid var(--line-faint); font-size: 12px; color: var(--label); }
 @media (min-width: 1025px) { .sticky-form { position: sticky; top: 16px; } }
@@ -2093,6 +2101,8 @@ html[data-theme="dark"] .orow:hover { background:#1d2225; }
 html[data-theme="dark"] .orow .cnt { background:#1e2427; }
 html[data-theme="dark"] .drag-handle:hover, html[data-theme="dark"] .drag-handle:focus-visible { background:#202529; }
 html[data-theme="dark"] .blk.dragging > .orow { background:#1a1e21; }
+html[data-theme="dark"] .drag-ghost { background:#1a1e21; }
+html[data-theme="dark"] .orow.sec.drop-in { background:#1d2930; }
 html[data-theme="dark"] .info-pill.off .dot { background:#4a453d; }
 html[data-theme="dark"] .site-header { background:#1a1e21ed; border-bottom:2px solid #373e42; }
 html[data-theme="dark"] .penguin-mark { background:#132533; }
@@ -2158,6 +2168,8 @@ html[data-theme="dark"] .prose .eq-n.elite { background:#1e2934; color:#a0bfda; 
 html[data-theme="dark"] .prose .eq-n.unique { background:#273324; color:#aecfaa; }
 html[data-theme="dark"] .prose .eq-n.legend { background:#3f3621; color:#e4c495; }
 /* AUTO-DARK END */
+
+
 
 
 

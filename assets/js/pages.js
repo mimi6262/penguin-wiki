@@ -118,6 +118,19 @@ export async function publish(slug, data, by, summary, extra = {}) {
   await log({ pageId: slug, title: data.title, action: rf ? 'restore' : 'publish', summary: rf ? `#${rf.num} 내용으로 되돌림${summary ? ` (${summary})` : ''}` : (summary || ''), by });
 }
 
+// 문서를 다른 섹션으로 옮기기 (관리 목차에서 끌기). changes: 옮긴 섹션에서 순서가 바뀐 문서들 [[id, { order, sectionId }]]
+// 게시 전 원고에 적어 둔 섹션 · 순서(draftMeta)도 함께 바꿔야, 나중에 그 원고를 게시할 때 예전 섹션으로 돌아가지 않음
+export async function movePage(slug, sectionId, order, changes) {
+  const [page, draft] = await Promise.all([
+    getDoc(doc(db, 'pages', slug)),
+    getDoc(doc(db, DRAFTS, slug)).catch((e) => { if (!denied(e)) throw e; return null; }),
+  ]);
+  const batch = writeBatch(db), meta = { 'draftMeta.sectionId': sectionId, 'draftMeta.order': order };
+  changes.forEach(([id, set]) => batch.update(doc(db, 'pages', id), id === slug && page.data()?.draftMeta ? { ...set, ...meta } : set));
+  if (draft?.exists() && draft.data().draftMeta) batch.update(draft.ref, meta);
+  await batch.commit();
+}
+
 export async function setPagePublic(slug, isPublic, by) {
   await updateDoc(doc(db, 'pages', slug), { public: isPublic, updatedAt: serverTimestamp(), updatedBy: by });
   await log({ pageId: slug, action: isPublic ? 'show' : 'hide', by });
