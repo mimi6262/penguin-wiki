@@ -3,7 +3,7 @@
 //   :::아이템  - (참치) 참치 | 8,000원 | 작은 글  … :::  ← 아이템 그림 칸
 //   :::스킬지도  - 왼쪽 | 설명  - 오른쪽 | 설명  :::  ← 두 갈래 스킬 지도 (스킬은 아래 표에서 읽음, markdown.js skillMap)
 //   :::버튼 [글자](주소)  ← 한 줄짜리
-// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 범위(범위 5x7 · 범위 2 · 범위 마름모 1) · 색 칸(초록 · 노랑 · 회색 · 주황 · 파랑)
+// 제목이나 목록 맨 앞의 (이름) 은 그림이 됩니다: 장면(SCENES) · 화면(SCREENS) · 바닐라 아이템(바닐라 Iron_Pickaxe) · 아이콘(illustrations.js) · 아이템(item-pictures.js) · O · X · 범위(범위 5x7 · 범위 2 · 범위 마름모 1) · 색 칸(초록 · 노랑 · 회색 · 주황 · 파랑)
 import { esc, ROOT } from './ui.js';
 import { illustration, ICON_CHOICES } from './illustrations.js';
 import { ITEM_PICTURES } from './item-pictures.js';
@@ -43,6 +43,24 @@ function scene({ w, h, tile, x: ox, y: oy, land, on, label }) {
   return `<svg class="wb-scene" role="img" aria-label="${esc(label)}" viewBox="0 0 ${w} ${h}">${ground}${things}</svg>`;
 }
 
+// ---------- 화면 그림 (컴퓨터 · 게임 화면을 간단히 그린 것) ----------
+const box = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${more}/>`;
+const say = (x, y, text, size = 14, fill = '#26384a', anchor = 'start') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${esc(text)}</text>`;
+const panel = (title, body) => box(6, 6, 228, 158, '#fff', ' rx="10" stroke="#b9cbd8" stroke-width="2"') + `<path d="M7 34V16a9 9 0 0 1 9-9h208a9 9 0 0 1 9 9v18z" fill="#dbe7ef"/>` + say(18, 26, title, 14) + '<path d="M214 16l9 9m0-9l-9 9" stroke="#6d8496" stroke-width="2.5" stroke-linecap="round"/>' + body;
+const game = (body) => box(6, 6, 228, 158, '#5b4636', ' rx="10"') + '<path d="M6 46h228M6 86h228M6 126h228M46 6v158M86 6v158M126 6v158M166 6v158M206 6v158" stroke="#4d3a2c" stroke-width="2"/>' + body;
+const field = (y, name, value) => say(22, y, name, 12.5, '#e8ddd2') + box(20, y + 6, 200, 26, '#1d1713', ' stroke="#cdbfb0" stroke-width="1.5"') + say(30, y + 24, value, 15, '#fff');
+const press = (x, y, w, text, on = true) => box(x, y, w, 28, on ? '#4f9a4b' : '#8b8b8b', ' rx="4" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"') + say(x + w / 2, y + 19, text, 14, '#fff', 'middle');
+const keycap = (x, w, text) => box(x, 58, w, 56, '#b9cbd8', ' rx="10"') + box(x, 52, w, 54, '#fff', ' rx="10" stroke="#b9cbd8" stroke-width="2"') + say(x + w / 2, 86, text, 20, '#26384a', 'middle');
+const SCREENS = {
+  '설치-버튼': ['Fabric 설치기에서 26.1.2를 고르고 프로필 생성을 체크한 그림', () => panel('Fabric 설치기', say(18, 60, '버전', 13) + box(56, 44, 166, 24, '#fff', ' stroke="#8fa6b5" stroke-width="1.5"') + say(64, 61, '26.1.2', 15) + box(56, 82, 18, 18, '#2c7fc0', ' rx="3"') + '<path d="M60 91l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none"/>' + say(82, 96, '프로필 생성', 14) + press(76, 118, 88, '설치'))],
+  '플레이-버튼': ['런처에서 fabric-loader-26.1.2를 고르고 플레이를 누르는 그림', () => box(6, 6, 228, 158, '#2b2b2b', ' rx="10"') + '<path d="M6 92V16A10 10 0 0 1 16 6h208a10 10 0 0 1 10 10v76z" fill="#8cc4e8"/><path d="M6 92V66l30-16 34 20 44-32 40 28 30-14 50 24v16z" fill="#6aa84f"/>' + box(16, 104, 132, 28, '#444', ' rx="4" stroke="#ffd34d" stroke-width="2.5"') + say(24, 123, 'fabric-loader-26.1.2', 12, '#fff') + press(156, 104, 68, '플레이') + say(82, 151, '여기를 확인해요', 12, '#ffd34d', 'middle')],
+  '실행-창': ['Win 키와 R 키를 누르고 %appdata%를 입력하는 그림', () => panel('실행', box(18, 46, 46, 32, '#fff', ' rx="6" stroke="#8fa6b5" stroke-width="2"') + say(41, 67, 'Win', 14, '#26384a', 'middle') + say(74, 68, '+', 16, '#26384a', 'middle') + box(84, 46, 32, 32, '#fff', ' rx="6" stroke="#8fa6b5" stroke-width="2"') + say(100, 67, 'R', 14, '#26384a', 'middle') + box(18, 90, 204, 26, '#fff', ' stroke="#2c7fc0" stroke-width="2"') + say(28, 108, '%appdata%', 15) + press(150, 126, 72, '확인'))],
+  '모드-폴더': ['.minecraft 폴더 안의 mods 폴더에 모드 파일을 넣는 그림', () => panel('.minecraft  ›  mods', '<path d="M24 66a6 6 0 0 1 6-6h24l8 9h38a6 6 0 0 1 6 6v46a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="#ffd77a" stroke="#dba93c" stroke-width="2"/>' + say(65, 108, 'mods', 16, '#7a5714', 'middle') + '<path d="M140 94h-20m0 0l8-8m-8 8l8 8" stroke="#2c7fc0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 58h32l16 16v52h-48z" fill="#fff" stroke="#8fa6b5" stroke-width="2"/><path d="M188 58v16h16" fill="none" stroke="#8fa6b5" stroke-width="2"/>' + say(180, 104, '.jar', 15, '#26384a', 'middle') + say(120, 151, '압축을 풀지 말고 그대로', 13, '#4a6478', 'middle'))],
+  '서버-추가': ['서버 이름에 펭귄서버, 서버 주소에 penguins.kr을 적은 그림', () => game(field(28, '서버 이름', '펭귄서버') + field(80, '서버 주소', 'penguins.kr') + press(70, 128, 100, '완료'))],
+  '서버-접속': ['서버 목록에서 펭귄서버를 고르고 서버 접속을 누르는 그림', () => game(box(18, 26, 204, 58, '#1d1713', ' stroke="#fff" stroke-width="2"') + illustration('penguin').replace('width="64" height="64"', 'x="24" y="32" width="46" height="46"') + say(78, 51, '펭귄서버', 16, '#fff') + say(78, 71, 'penguins.kr', 12.5, '#c9bdb0') + press(60, 108, 120, '서버 접속'))],
+  '메뉴-키': ['Shift 키와 F 키 그림', () => keycap(28, 98, 'Shift') + say(142, 88, '+', 24, '#6d8496', 'middle') + keycap(158, 54, 'F')],
+};
+
 const SWATCH = { 초록: 'own', 노랑: 'next', 회색: 'no', 주황: 'other', 파랑: 'wet' };
 const OX = { O: ['가능', 'M5 12l5 5L20 7'], X: ['불가능', 'M6 6l12 12M18 6L6 18'] };
 const itemImage = (name) => `<span class="wb-ico wb-item"><img src="${ROOT}assets/images/items/${encodeURIComponent(name)}.png" alt="" width="32" height="32" loading="lazy"></span>`;
@@ -68,6 +86,9 @@ function rangePicture(name) {
 }
 function picture(name) {
   if (SCENES[name]) return scene(SCENES[name]);
+  if (SCREENS[name]) return `<svg class="wb-scene" role="img" aria-label="${esc(SCREENS[name][0])}" viewBox="0 0 240 170">${SCREENS[name][1]()}</svg>`;
+  const vanilla = name.match(/^바닐라 (\w+)$/);
+  if (vanilla) return `<span class="wb-ico wb-item"><img src="https://minecraft.wiki/images/Invicon_${vanilla[1]}.png" alt="" width="32" height="32" loading="lazy"></span>`;
   if (name.startsWith('범위 ')) return rangePicture(name);
   if (OX[name]) return `<svg class="wb-ox ${name === 'O' ? 'yes' : 'no'}" role="img" aria-label="${OX[name][0]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="${OX[name][1]}"/></svg>`;
   if (SWATCH[name]) return `<span class="wb-swatch ${SWATCH[name]}"></span>`;
@@ -76,7 +97,7 @@ function picture(name) {
 }
 // 「(이름) 글」 → [그림, 글]. 모르는 이름이면 괄호까지 글로 둠
 function lead(text) {
-  const m = text.match(/^\(([^()]{1,20})\)\s*(.*)$/);
+  const m = text.match(/^\(([^()]{1,40})\)\s*(.*)$/);
   const pic = m && picture(m[1].trim());
   return pic ? [pic, m[2]] : ['', text];
 }
