@@ -142,7 +142,11 @@ const RENDER = {
   }).join('')}</div>`,
   접기: (arg, body, md) => {
     const [pic, title] = lead(arg);
-    return `<details class="wb-more"><summary>${pic}<span>${md.inline(title)}</span></summary><div class="wb-in">${md.block(body)}</div></details>`;
+    // 안에 「### (그림) 제목」 줄이 있으면 그 줄부터 카드로 (블록 안에 블록은 못 쓰므로)
+    const at = body.split('\n').findIndex((l) => /^#{1,6}\s/.test(l) && lead(l.replace(/^#+\s+/, '').trim())[0]);
+    const text = at < 0 ? body : body.split('\n').slice(0, at).join('\n');
+    const inner = md.block(text) + (at < 0 ? '' : RENDER.카드('', body.split('\n').slice(at).join('\n'), md));
+    return `<details class="wb-more"><summary>${pic}<span>${md.inline(title)}</span></summary><div class="wb-in">${inner}</div></details>`;
   },
 };
 const keyLines = (body, md) => listItems(body).map((t) => { const [pic, rest] = lead(t); return `<div class="wb-key">${pic}<span>${md.inline(rest)}</span></div>`; }).join('');
