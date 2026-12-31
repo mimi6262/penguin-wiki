@@ -992,7 +992,8 @@ a:hover { color: var(--accent); }
 .tree .page, .tree .sec { border-radius: 8px; min-height: 35px; height: auto; padding-top: 6px; padding-bottom: 6px; }
 .tree .page.active { background: var(--mint-wash); color: var(--accent); }
 .toc { border-left: 2px solid var(--line); }
-.article-head h1 { color: var(--wood-dark); }
+.article-head h1 { color: #a86420; } /* 문서 제목만 주황빛 갈색 */
+html[data-theme="dark"] .article-head h1 { color: #efbd7c; }
 .prose { line-height: 1.95; font-size: 16px; overflow-wrap: anywhere; }
 .prose h2 { margin-top: 38px; color: var(--wood-dark); }
 .prose h2::before { width: 5px; height: 23px; background: var(--gold); }
